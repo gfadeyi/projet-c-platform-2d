@@ -2,24 +2,36 @@
 #define JOUEUR_H
 
 #include <SDL.h>
+#include "carte.h"
+#include "camera.h"
+
+typedef enum {
+    ETAT_IMMOBILE,
+    ETAT_COURSE,
+    ETAT_SAUT,
+    ETAT_CHUTE
+} EtatJoueur;
 
 typedef struct {
     float x, y;
     float vx, vy;
     int largeur, hauteur;
     int au_sol;
+    EtatJoueur etat;
+    int direction;
     int pv, pv_max;
     float invincibilite;
+    float depart_x, depart_y;
 } Joueur;
 
 void joueur_initialiser(Joueur *joueur, float x, float y);
 
 void joueur_lire_clavier(Joueur *joueur, const Uint8 *touches);
 
-void joueur_mettre_a_jour(Joueur *joueur, float dt);
+void joueur_mettre_a_jour(Joueur *joueur, const Carte *carte, float dt);
 
 void joueur_changer_pv(Joueur *joueur, int delta);
 
-void joueur_dessiner(const Joueur *joueur, SDL_Surface *ecran);
+void joueur_dessiner(const Joueur *joueur, SDL_Surface *ecran, const Camera *camera);
 
 #endif

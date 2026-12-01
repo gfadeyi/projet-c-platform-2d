@@ -1,0 +1,163 @@
+#include <stdlib.h>
+
+#include "carte.h"
+#include "config.h"
+
+#define TEST_LARGEUR 25
+#define TEST_HAUTEUR 18
+
+int carte_creer(Carte *carte, int largeur, int hauteur)
+{
+    int i;
+
+    carte->largeur = 0;
+    carte->hauteur = 0;
+    carte->cases = NULL;
+
+    if (largeur <= 0 || hauteur <= 0) {
+        return 0;
+    }
+
+    carte->cases = (int *)malloc(sizeof(int) * (size_t)largeur * (size_t)hauteur);
+    if (carte->cases == NULL) {
+        return 0;
+    }
+    carte->largeur = largeur;
+    carte->hauteur = hauteur;
+
+    for (i = 0; i < largeur * hauteur; i++) {
+        carte->cases[i] = CASE_VIDE;
+    }
+    return 1;
+}
+
+void carte_liberer(Carte *carte)
+{
+    free(carte->cases);
+    carte->cases = NULL;
+    carte->largeur = 0;
+    carte->hauteur = 0;
+}
+
+void carte_changer_case(Carte *carte, int colonne, int rangee, int valeur)
+{
+    if (colonne < 0 || colonne >= carte->largeur || rangee < 0 || rangee >= carte->hauteur) {
+        return;
+    }
+    carte->cases[rangee * carte->largeur + colonne] = valeur;
+}
+
+static void poser_ligne_de_blocs(Carte *carte, int rangee, int colonne_debut, int colonne_fin)
+{
+    int colonne;
+    for (colonne = colonne_debut; colonne <= colonne_fin; colonne++) {
+        carte_changer_case(carte, colonne, rangee, CASE_SOLIDE);
+    }
+}
+
+int carte_creer_niveau_test(Carte *carte)
+{
+    if (!carte_creer(carte, TEST_LARGEUR, TEST_HAUTEUR)) {
+        return 0;
+    }
+
+    poser_ligne_de_blocs(carte, 16, 0, 17);
+    poser_ligne_de_blocs(carte, 17, 0, 17);
+    poser_ligne_de_blocs(carte, 16, 21, TEST_LARGEUR - 1);
+    poser_ligne_de_blocs(carte, 17, 21, TEST_LARGEUR - 1);
+
+    poser_ligne_de_blocs(carte, 12, 3, 6);
+    poser_ligne_de_blocs(carte, 9, 9, 12);
+    poser_ligne_de_blocs(carte, 11, 14, 16);
+
+    poser_ligne_de_blocs(carte, 15, 23, 24);
+
+    return 1;
+}
+
+static int lire_case(const Carte *carte, int colonne, int rangee)
+{
+    if (colonne < 0 || colonne >= carte->largeur || rangee < 0 || rangee >= carte->hauteur) {
+        return CASE_VIDE;
+    }
+    return carte->cases[rangee * carte->largeur + colonne];
+}
+
+int carte_case_solide(const Carte *carte, int colonne, int rangee)
+{
+    if (colonne < 0 || colonne >= carte->largeur) {
+        return 1;
+    }
+    return lire_case(carte, colonne, rangee) == CASE_SOLIDE;
+}
+
+static int numero_de_case(float pixels)
+{
+    int numero = (int)(pixels / TAILLE_TUILE);
+    if (pixels < 0.0f && (float)(numero * TAILLE_TUILE) != pixels) {
+        numero--;
+    }
+    return numero;
+}
+
+int carte_rectangle_touche_solide(const Carte *carte, float x, float y, int largeur, int hauteur)
+{
+    int colonne_debut = numero_de_case(x);
+    int colonne_fin   = numero_de_case(x + largeur - 0.01f);
+    int rangee_debut  = numero_de_case(y);
+    int rangee_fin    = numero_de_case(y + hauteur - 0.01f);
+    int colonne;
+    int rangee;
+
+    for (rangee = rangee_debut; rangee <= rangee_fin; rangee++) {
+        for (colonne = colonne_debut; colonne <= colonne_fin; colonne++) {
+            if (carte_case_solide(carte, colonne, rangee)) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+int carte_largeur_pixels(const Carte *carte)
+{
+    return carte->largeur * TAILLE_TUILE;
+}
+
+int carte_hauteur_pixels(const Carte *carte)
+{
+    return carte->hauteur * TAILLE_TUILE;
+}
+
+void carte_dessiner(const Carte *carte, SDL_Surface *ecran, const Camera *camera)
+{
+    Uint32 terre = SDL_MapRGB(ecran->format, 120, 80, 40);
+    Uint32 herbe = SDL_MapRGB(ecran->format, 60, 160, 60);
+    int colonne_debut = numero_de_case(camera->x);
+    int colonne_fin   = numero_de_case(camera->x + camera->largeur) + 1;
+    int rangee_debut  = numero_de_case(camera->y);
+    int rangee_fin    = numero_de_case(camera->y + camera->hauteur) + 1;
+    int colonne;
+    int rangee;
+    SDL_Rect bloc;
+    SDL_Rect dessus;
+
+    for (rangee = rangee_debut; rangee <= rangee_fin; rangee++) {
+        for (colonne = colonne_debut; colonne <= colonne_fin; colonne++) {
+            if (lire_case(carte, colonne, rangee) != CASE_SOLIDE) {
+                continue;
+            }
+            bloc.x = (Sint16)(colonne * TAILLE_TUILE - (int)camera->x);
+            bloc.y = (Sint16)(rangee * TAILLE_TUILE - (int)camera->y);
+            bloc.w = TAILLE_TUILE;
+            bloc.h = TAILLE_TUILE;
+            SDL_FillRect(ecran, &bloc, terre);
+
+            if (lire_case(carte, colonne, rangee - 1) != CASE_SOLIDE) {
+                dessus = bloc;
+                dessus.h = 6;
+                SDL_FillRect(ecran, &dessus, herbe);
+            }
+        }
+    }
+}

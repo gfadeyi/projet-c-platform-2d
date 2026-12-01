@@ -121,9 +121,9 @@ void entity_dessiner_tout(const Entity *tete, SDL_Surface *ecran)
             rect.w = (Uint16)e->largeur;
             rect.h = (Uint16)e->hauteur;
             if (e->type == ENT_ENNEMI) {
-                couleur = SDL_MapRGB(ecran->format, 230, 60, 60); /* Rouge */
+                couleur = SDL_MapRGB(ecran->format, 230, 60, 60);
             } else {
-                couleur = SDL_MapRGB(ecran->format, 255, 215, 0); /* Jaune */
+                couleur = SDL_MapRGB(ecran->format, 255, 215, 0);
             }
 
             SDL_FillRect(ecran, &rect, couleur);

@@ -7,6 +7,8 @@
 #include "joueur.h"
 #include "hud.h"
 #include "menu.h"
+#include "carte.h"
+#include "camera.h"
 
 #define DELAI_IMAGE_MS 16
 
@@ -18,7 +20,8 @@ int main(int argc, char *argv[])
     SDL_Event evenement;
     int continuer = 1;
     Joueur joueur;
-    SDL_Rect sol;
+    Carte carte;
+    Camera camera;
     Uint32 temps_precedent;
     Uint32 temps_actuel;
     float dt;
@@ -40,26 +43,28 @@ int main(int argc, char *argv[])
     }
     SDL_WM_SetCaption("Platform 2D", NULL);
 
-    joueur_initialiser(&joueur, 100.0f, 100.0f);
-    sol.x = 0;
-    sol.y = SOL_Y;
-    sol.w = LARGEUR_FENETRE;
-    sol.h = HAUTEUR_FENETRE - SOL_Y;
-
     if (menu_executer(ecran) == MENU_QUITTER) {
         SDL_Quit();
         return EXIT_SUCCESS;
     }
-
     SDL_WM_SetCaption("Platform 2D", NULL);
 
-    temps_precedent = SDL_GetTicks();
+    if (!carte_creer_niveau_test(&carte)) {
+        fprintf(stderr, "Erreur : impossible de créer le niveau\n");
+        SDL_Quit();
+        return EXIT_FAILURE;
+    }
+    camera_initialiser(&camera, LARGEUR_FENETRE, HAUTEUR_FENETRE);
+
+    joueur_initialiser(&joueur, 100.0f, 100.0f);
 
     Entity *entites = NULL;
     Entity *ennemi = entity_creer(ENT_ENNEMI, 350.0f, SOL_Y - 48.0f, 32, 48);
     Entity *objet  = entity_creer(ENT_OBJET,  520.0f, SOL_Y - 25.0f, 20, 20);
     entity_ajouter(&entites, ennemi);
     entity_ajouter(&entites, objet);
+
+    temps_precedent = SDL_GetTicks();
 
     while (continuer) {
         while (SDL_PollEvent(&evenement)) {
@@ -68,12 +73,6 @@ int main(int argc, char *argv[])
             } else if (evenement.type == SDL_KEYDOWN
                        && evenement.key.keysym.sym == SDLK_ESCAPE) {
                 continuer = 0;
-            } else if (evenement.type == SDL_KEYDOWN
-                       && evenement.key.keysym.sym == SDLK_k) {
-                joueur_changer_pv(&joueur, -1);
-            } else if (evenement.type == SDL_KEYDOWN
-                       && evenement.key.keysym.sym == SDLK_h) {
-                joueur_changer_pv(&joueur, 1);
             }
         }
 
@@ -85,12 +84,14 @@ int main(int argc, char *argv[])
         }
 
         joueur_lire_clavier(&joueur, SDL_GetKeyState(NULL));
-        joueur_mettre_a_jour(&joueur, dt);
+        joueur_mettre_a_jour(&joueur, &carte, dt);
         entity_mettre_a_jour(entites, &joueur, dt);
+        camera_suivre(&camera, joueur.x + joueur.largeur / 2.0f, joueur.y + joueur.hauteur / 2.0f,
+                      carte_largeur_pixels(&carte), carte_hauteur_pixels(&carte));
 
         SDL_FillRect(ecran, NULL, SDL_MapRGB(ecran->format, 0x00, 0x4C, 0xFF));
-        SDL_FillRect(ecran, &sol, SDL_MapRGB(ecran->format, 60, 160, 60));
-        joueur_dessiner(&joueur, ecran);
+        carte_dessiner(&carte, ecran, &camera);
+        joueur_dessiner(&joueur, ecran, &camera);
         entity_dessiner_tout(entites, ecran);
         hud_dessiner_barre_vie(ecran, joueur.pv, joueur.pv_max);
 
@@ -99,6 +100,7 @@ int main(int argc, char *argv[])
         SDL_Delay(DELAI_IMAGE_MS);
     }
     entity_liberer_tout(&entites);
+    carte_liberer(&carte);
     SDL_Quit();
     return EXIT_SUCCESS;
 }
