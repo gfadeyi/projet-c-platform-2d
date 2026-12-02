@@ -61,19 +61,21 @@ int main(int argc, char *argv[])
     entity_ajouter(&entites, ennemi);
     entity_ajouter(&entites, objet);
 
+    AttaqueJoueur attaque;
+    attaque_initialiser(&attaque);
+
     while (continuer) {
         while (SDL_PollEvent(&evenement)) {
             if (evenement.type == SDL_QUIT) {
                 continuer = 0;
-            } else if (evenement.type == SDL_KEYDOWN
-                       && evenement.key.keysym.sym == SDLK_ESCAPE) {
+            } else if (evenement.type == SDL_KEYDOWN && evenement.key.keysym.sym == SDLK_ESCAPE) {
                 continuer = 0;
-            } else if (evenement.type == SDL_KEYDOWN
-                       && evenement.key.keysym.sym == SDLK_k) {
+            } else if (evenement.type == SDL_KEYDOWN && evenement.key.keysym.sym == SDLK_k) {
                 joueur_changer_pv(&joueur, -1);
-            } else if (evenement.type == SDL_KEYDOWN
-                       && evenement.key.keysym.sym == SDLK_h) {
+            } else if (evenement.type == SDL_KEYDOWN && evenement.key.keysym.sym == SDLK_h) {
                 joueur_changer_pv(&joueur, 1);
+            } else if (evenement.type == SDL_KEYDOWN && evenement.key.keysym.sym == SDLK_j) {
+                attaque_lancer(&attaque);
             }
         }
 
@@ -86,11 +88,13 @@ int main(int argc, char *argv[])
 
         joueur_lire_clavier(&joueur, SDL_GetKeyState(NULL));
         joueur_mettre_a_jour(&joueur, dt);
+        attaque_mettre_a_jour(&attaque, &joueur, entites, dt);
         entity_mettre_a_jour(entites, &joueur, dt);
 
         SDL_FillRect(ecran, NULL, SDL_MapRGB(ecran->format, 0x00, 0x4C, 0xFF));
         SDL_FillRect(ecran, &sol, SDL_MapRGB(ecran->format, 60, 160, 60));
         joueur_dessiner(&joueur, ecran);
+        attaque_dessiner(&attaque, ecran);
         entity_dessiner_tout(entites, ecran);
         hud_dessiner_barre_vie(ecran, joueur.pv, joueur.pv_max);
 
