@@ -64,15 +64,23 @@ int main(int argc, char *argv[])
     entity_ajouter(&entites, ennemi);
     entity_ajouter(&entites, objet);
 
+    AttaqueJoueur attaque;
+    attaque_initialiser(&attaque);
+
     temps_precedent = SDL_GetTicks();
 
     while (continuer) {
         while (SDL_PollEvent(&evenement)) {
             if (evenement.type == SDL_QUIT) {
                 continuer = 0;
-            } else if (evenement.type == SDL_KEYDOWN
-                       && evenement.key.keysym.sym == SDLK_ESCAPE) {
+            } else if (evenement.type == SDL_KEYDOWN && evenement.key.keysym.sym == SDLK_ESCAPE) {
                 continuer = 0;
+            } else if (evenement.type == SDL_KEYDOWN && evenement.key.keysym.sym == SDLK_k) {
+                joueur_changer_pv(&joueur, -1);
+            } else if (evenement.type == SDL_KEYDOWN && evenement.key.keysym.sym == SDLK_h) {
+                joueur_changer_pv(&joueur, 1);
+            } else if (evenement.type == SDL_KEYDOWN && evenement.key.keysym.sym == SDLK_j) {
+                attaque_lancer(&attaque);
             }
         }
 
@@ -85,14 +93,16 @@ int main(int argc, char *argv[])
 
         joueur_lire_clavier(&joueur, SDL_GetKeyState(NULL));
         joueur_mettre_a_jour(&joueur, &carte, dt);
+        attaque_mettre_a_jour(&attaque, &joueur, entites, dt);
         entity_mettre_a_jour(entites, &joueur, dt);
         camera_suivre(&camera, joueur.x + joueur.largeur / 2.0f, joueur.y + joueur.hauteur / 2.0f,
                       carte_largeur_pixels(&carte), carte_hauteur_pixels(&carte));
 
         SDL_FillRect(ecran, NULL, SDL_MapRGB(ecran->format, 0x00, 0x4C, 0xFF));
         carte_dessiner(&carte, ecran, &camera);
+        entity_dessiner_tout(entites, ecran, &camera);
         joueur_dessiner(&joueur, ecran, &camera);
-        entity_dessiner_tout(entites, ecran);
+        attaque_dessiner(&attaque, ecran, &camera);
         hud_dessiner_barre_vie(ecran, joueur.pv, joueur.pv_max);
 
         SDL_Flip(ecran);
