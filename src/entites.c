@@ -7,8 +7,8 @@
 #define DUREE_ATTAQUE              0.18f
 #define DELAI_ENTRE_ATTAQUES       0.35f
 #define DUREE_INVINCIBILITE_ENNEMI 0.40f
-#define PORTEE_ATTAQUE             45
-#define HAUTEUR_ATTAQUE            36
+#define PORTEE_ATTAQUE             60
+#define HAUTEUR_ATTAQUE            16
 #define DEGATS_ATTAQUE             1
 
 Entity *entity_creer(TypeEntite type, float x, float y, int largeur, int hauteur)
