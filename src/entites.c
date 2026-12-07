@@ -1,40 +1,37 @@
 #include "entites.h"
-
 #include <stdlib.h>
 
 #define VITESSE_PATROUILLE 90.0f
 #define DUREE_INVINCIBILITE 1.0f
 
-Entity *entity_creer(TypeEntite type, float x, float y,
-                     int largeur, int hauteur)
-{
-    Entity *e = malloc(sizeof(Entity));
+#define DUREE_ATTAQUE              0.18f
+#define DELAI_ENTRE_ATTAQUES       0.35f
+#define DUREE_INVINCIBILITE_ENNEMI 0.40f
+#define PORTEE_ATTAQUE             45
+#define HAUTEUR_ATTAQUE            36
+#define DEGATS_ATTAQUE             1
 
+Entity *entity_creer(TypeEntite type, float x, float y, int largeur, int hauteur)
+{
+    Entity *e = (Entity *)malloc(sizeof(Entity));
     if (e == NULL) {
         return NULL;
     }
-
     e->type = type;
     e->x = x;
     e->y = y;
-
-    e->vx = type == ENT_ENNEMI ? VITESSE_PATROUILLE : 0;
-    e->vy = 0;
-
+    e->vx = (type == ENT_ENNEMI) ? VITESSE_PATROUILLE : 0.0f;
+    e->vy = 0.0f;
     e->largeur = largeur;
     e->hauteur = hauteur;
     e->direction = 1;
-
-    e->pv_max = type == ENT_ENNEMI ? 2 : 1;
+    e->pv_max = (type == ENT_ENNEMI) ? 2 : 1;
     e->pv = e->pv_max;
-    e->invincibilite = 0;
-
-    e->patrouille_min_x = x - 100;
-    e->patrouille_max_x = x + 100;
-
+    e->invincibilite = 0.0f;
+    e->patrouille_min_x = x - 100.0f;
+    e->patrouille_max_x = x + 100.0f;
     e->actif = 1;
     e->next = NULL;
-
     return e;
 }
 
@@ -43,156 +40,231 @@ void entity_ajouter(Entity **tete, Entity *nouvelle)
     if (tete == NULL || nouvelle == NULL) {
         return;
     }
-
     nouvelle->next = *tete;
     *tete = nouvelle;
 }
-
 void entity_liberer_tout(Entity **tete)
 {
+    Entity *courant;
+    Entity *suivant;
     if (tete == NULL) {
         return;
     }
-
-    while (*tete != NULL) {
-        Entity *suivant = (*tete)->next;
-
-        free(*tete);
-        *tete = suivant;
+    courant = *tete;
+    while (courant != NULL) {
+        suivant = courant->next;
+        free(courant);
+        courant = suivant;
     }
+    *tete = NULL;
 }
 
 static int collision_avec_joueur(const Entity *e, const Joueur *j)
 {
-    return e->actif
-           && e->x < j->x + j->largeur
-           && e->x + e->largeur > j->x
-           && e->y < j->y + j->hauteur
-           && e->y + e->hauteur > j->y;
+    if (e == NULL || j == NULL || !e->actif) {
+        return 0;
+    }
+    return (e->x < j->x + j->largeur &&
+            e->x + e->largeur > j->x &&
+            e->y < j->y + j->hauteur &&
+            e->y + e->hauteur > j->y);
+}
+
+static int collision_rect_entite(const SDL_Rect *r, const Entity *e)
+{
+    if (r == NULL || e == NULL || !e->actif) {
+        return 0;
+    }
+    return ((float)r->x < e->x + e->largeur &&
+            (float)(r->x + r->w) > e->x &&
+            (float)r->y < e->y + e->hauteur &&
+            (float)(r->y + r->h) > e->y);
+}
+
+void entity_infliger_degats(Entity *cible, int degats)
+{
+    if (cible == NULL || !cible->actif || cible->invincibilite > 0.0f) {
+        return;
+    }
+    cible->pv -= degats;
+    cible->invincibilite = DUREE_INVINCIBILITE_ENNEMI;
+
+    if (cible->pv <= 0) {
+        cible->pv = 0;
+        cible->actif = 0;
+    }
 }
 
 void entity_infliger_degats_joueur(Joueur *joueur, int degats)
 {
-    if (joueur == NULL || joueur->invincibilite > 0) {
+    if (joueur == NULL || joueur->invincibilite > 0.0f) {
         return;
     }
-
     joueur_changer_pv(joueur, -degats);
     joueur->invincibilite = DUREE_INVINCIBILITE;
 }
 
-static int sol_devant(const Entity *e, const Carte *carte)
+void entity_mettre_a_jour(Entity *tete, Joueur *joueur, float dt)
 {
-    float x;
+    Entity *e = tete;
 
-    if (e->direction > 0) {
-        x = e->x + e->largeur + 2;
-    } else {
-        x = e->x - 2;
-    }
-
-    float y = e->y + e->hauteur + 1;
-
-    if (x < 0 || y < 0
-        || x >= CARTE_COLONNES * TAILLE_CASE
-        || y >= CARTE_LIGNES * TAILLE_CASE) {
-        return 0;
-    }
-
-    int ligne = (int)(y / TAILLE_CASE);
-    int colonne = (int)(x / TAILLE_CASE);
-
-    return carte->cases[ligne][colonne] == '#';
-}
-
-void entity_mettre_a_jour(Entity *tete, Joueur *joueur,
-                          float dt, const Carte *carte)
-{
-    if (joueur->invincibilite > 0) {
+    if (joueur != NULL && joueur->invincibilite > 0.0f) {
         joueur->invincibilite -= dt;
-
-        if (joueur->invincibilite < 0) {
-            joueur->invincibilite = 0;
+        if (joueur->invincibilite < 0.0f) {
+            joueur->invincibilite = 0.0f;
         }
     }
 
-    for (Entity *e = tete; e != NULL; e = e->next) {
-        if (!e->actif) {
-            continue;
+    while (e != NULL) {
+        if (e->actif) {
+            /* Décrémenter l'invincibilité de l'entité si elle vient d'être frappée */
+            if (e->invincibilite > 0.0f) {
+                e->invincibilite -= dt;
+                if (e->invincibilite < 0.0f) {
+                    e->invincibilite = 0.0f;
+                }
+            }
+
+            if (e->type == ENT_ENNEMI) {
+                e->x += e->vx * dt;
+                if (e->x <= e->patrouille_min_x) {
+                    e->x = e->patrouille_min_x;
+                    e->vx = VITESSE_PATROUILLE;
+                    e->direction = 1;
+                } else if (e->x >= e->patrouille_max_x) {
+                    e->x = e->patrouille_max_x;
+                    e->vx = -VITESSE_PATROUILLE;
+                    e->direction = -1;
+                }
+                if (collision_avec_joueur(e, joueur)) {
+                    entity_infliger_degats_joueur(joueur, 1);
+                }
+            } else if (e->type == ENT_OBJET) {
+                if (collision_avec_joueur(e, joueur)) {
+                    e->actif = 0;
+                    joueur_changer_pv(joueur, 1);
+                }
+            }
+        }
+        e = e->next;
+    }
+}
+
+void entity_dessiner_tout(const Entity *tete, SDL_Surface *ecran, const Camera *camera)
+{
+    const Entity *e = tete;
+    while (e != NULL) {
+        if (e->actif) {
+            SDL_Rect rect;
+            Uint32 couleur;
+
+            rect.x = (Sint16)(e->x - camera->x);
+            rect.y = (Sint16)(e->y - camera->y);
+            rect.w = (Uint16)e->largeur;
+            rect.h = (Uint16)e->hauteur;
+
+            if (e->type == ENT_ENNEMI) {
+                if (e->invincibilite > 0.0f) {
+                    /* Flash blanc quand l'ennemi vient de prendre un coup */
+                    couleur = SDL_MapRGB(ecran->format, 255, 255, 255);
+                } else {
+                    couleur = SDL_MapRGB(ecran->format, 230, 60, 60); /* Rouge */
+                }
+            } else {
+                couleur = SDL_MapRGB(ecran->format, 255, 215, 0);
+            }
+
+            SDL_FillRect(ecran, &rect, couleur);
+        }
+        e = e->next;
+    }
+}
+
+void attaque_initialiser(AttaqueJoueur *attaque)
+{
+    if (attaque == NULL) {
+        return;
+    }
+    attaque->active = 0;
+    attaque->direction = 1;
+    attaque->temps_restant = 0.0f;
+    attaque->recharge = 0.0f;
+    attaque->zone_coup.x = 0;
+    attaque->zone_coup.y = 0;
+    attaque->zone_coup.w = PORTEE_ATTAQUE;
+    attaque->zone_coup.h = HAUTEUR_ATTAQUE;
+}
+
+void attaque_lancer(AttaqueJoueur *attaque)
+{
+    if (attaque == NULL) {
+        return;
+    }
+    if (!attaque->active && attaque->recharge <= 0.0f) {
+        attaque->active = 1;
+        attaque->temps_restant = DUREE_ATTAQUE;
+        attaque->recharge = DELAI_ENTRE_ATTAQUES;
+    }
+}
+
+void attaque_mettre_a_jour(AttaqueJoueur *attaque, const Joueur *joueur, Entity *tete, float dt)
+{
+    Entity *e = tete;
+
+    if (attaque == NULL || joueur == NULL) {
+        return;
+    }
+
+    if (joueur->vx > 0.1f) {
+        attaque->direction = 1;
+    } else if (joueur->vx < -0.1f) {
+        attaque->direction = -1;
+    }
+
+    if (attaque->recharge > 0.0f) {
+        attaque->recharge -= dt;
+        if (attaque->recharge < 0.0f) {
+            attaque->recharge = 0.0f;
+        }
+    }
+
+    if (attaque->active) {
+        attaque->temps_restant -= dt;
+        if (attaque->temps_restant <= 0.0f) {
+            attaque->temps_restant = 0.0f;
+            attaque->active = 0;
+            return;
         }
 
-        if (e->type == ENT_ENNEMI) {
-            Joueur corps = {0};
+        if (attaque->direction == 1) {
+            attaque->zone_coup.x = (Sint16)(joueur->x + joueur->largeur);
+        } else {
+            attaque->zone_coup.x = (Sint16)(joueur->x - PORTEE_ATTAQUE);
+        }
+        attaque->zone_coup.y = (Sint16)(joueur->y + (joueur->hauteur - HAUTEUR_ATTAQUE) / 2);
+        attaque->zone_coup.w = PORTEE_ATTAQUE;
+        attaque->zone_coup.h = HAUTEUR_ATTAQUE;
 
-            corps.x = e->x;
-            corps.y = e->y;
-            corps.vx = e->vx;
-            corps.vy = e->vy;
-            corps.largeur = e->largeur;
-            corps.hauteur = e->hauteur;
-
-            joueur_mettre_a_jour(&corps, dt, carte);
-
-            e->x = corps.x;
-            e->y = corps.y;
-            e->vy = corps.vy;
-
-            int tourner =
-                corps.vx == 0
-                || (corps.au_sol && !sol_devant(e, carte));
-
-            if (e->direction > 0
-                && (e->x >= e->patrouille_max_x || tourner)) {
-
-                e->direction = -1;
-                e->vx = -VITESSE_PATROUILLE;
-
-            } else if (e->direction < 0
-                       && (e->x <= e->patrouille_min_x || tourner)) {
-
-                e->direction = 1;
-                e->vx = VITESSE_PATROUILLE;
+        while (e != NULL) {
+            if (e->actif && e->type == ENT_ENNEMI) {
+                if (collision_rect_entite(&attaque->zone_coup, e)) {
+                    entity_infliger_degats(e, DEGATS_ATTAQUE);
+                }
             }
-
-            if (e->y >= CARTE_LIGNES * TAILLE_CASE) {
-                e->actif = 0;
-            }
-
-            if (collision_avec_joueur(e, joueur)) {
-                entity_infliger_degats_joueur(joueur, 1);
-            }
-
-        } else if (e->type == ENT_OBJET
-                   && collision_avec_joueur(e, joueur)) {
-
-            e->actif = 0;
-            joueur_changer_pv(joueur, 1);
+            e = e->next;
         }
     }
 }
 
-void entity_dessiner_tout(const Entity *tete, SDL_Surface *ecran)
+void attaque_dessiner(const AttaqueJoueur *attaque, SDL_Surface *ecran, const Camera *camera)
 {
-    for (const Entity *e = tete; e != NULL; e = e->next) {
-        if (!e->actif) {
-            continue;
-        }
+    SDL_Rect rect;
 
-        SDL_Rect rect = {
-            (Sint16)e->x,
-            (Sint16)e->y,
-            (Uint16)e->largeur,
-            (Uint16)e->hauteur
-        };
-
-        Uint32 couleur;
-
-        if (e->type == ENT_ENNEMI) {
-            couleur = SDL_MapRGB(ecran->format, 230, 60, 60);
-        } else {
-            couleur = SDL_MapRGB(ecran->format, 255, 215, 0);
-        }
-
-        SDL_FillRect(ecran, &rect, couleur);
+    if (attaque == NULL || !attaque->active) {
+        return;
     }
+    rect = attaque->zone_coup;
+    rect.x = (Sint16)(attaque->zone_coup.x - camera->x);
+    rect.y = (Sint16)(attaque->zone_coup.y - camera->y);
+    SDL_FillRect(ecran, &rect, SDL_MapRGB(ecran->format, 80, 240, 255));
 }

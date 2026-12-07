@@ -8,7 +8,12 @@
 #include "entites.h"
 #include "hud.h"
 #include "menu.h"
+<<<<<<< HEAD
 #include "editeur.h"
+=======
+#include "carte.h"
+#include "camera.h"
+>>>>>>> origin/main
 
 static int recommencer(Joueur *joueur, const Carte *carte,
                        Entity **entites)
@@ -45,8 +50,20 @@ static int recommencer(Joueur *joueur, const Carte *carte,
 
 int main(int argc, char *argv[])
 {
+<<<<<<< HEAD
     int application = 1;
     SDL_Event ev;
+=======
+    SDL_Surface *ecran = NULL;
+    SDL_Event evenement;
+    int continuer = 1;
+    Joueur joueur;
+    Carte carte;
+    Camera camera;
+    Uint32 temps_precedent;
+    Uint32 temps_actuel;
+    float dt;
+>>>>>>> origin/main
 
     (void)argc;
     (void)argv;
@@ -70,6 +87,7 @@ int main(int argc, char *argv[])
         return EXIT_FAILURE;
     }
 
+<<<<<<< HEAD
     while (application) {
         ChoixMenu choix = menu_executer(ecran);
 
@@ -84,11 +102,28 @@ int main(int argc, char *argv[])
             nom,
             choix == MENU_EDITEUR
         );
+=======
+    if (menu_executer(ecran) == MENU_QUITTER) {
+        SDL_Quit();
+        return EXIT_SUCCESS;
+    }
+    SDL_WM_SetCaption("Platform 2D", NULL);
+
+    if (!carte_creer_niveau_test(&carte)) {
+        fprintf(stderr, "Erreur : impossible de créer le niveau\n");
+        SDL_Quit();
+        return EXIT_FAILURE;
+    }
+    camera_initialiser(&camera, LARGEUR_FENETRE, HAUTEUR_FENETRE);
+
+    joueur_initialiser(&joueur, 100.0f, 100.0f);
+>>>>>>> origin/main
 
         if (selection == -1) {
             break;
         }
 
+<<<<<<< HEAD
         if (selection == 0) {
             continue;
         }
@@ -96,6 +131,25 @@ int main(int argc, char *argv[])
         if (choix == MENU_EDITEUR) {
             if (editeur_executer(ecran, nom)) {
                 application = 0;
+=======
+    AttaqueJoueur attaque;
+    attaque_initialiser(&attaque);
+
+    temps_precedent = SDL_GetTicks();
+
+    while (continuer) {
+        while (SDL_PollEvent(&evenement)) {
+            if (evenement.type == SDL_QUIT) {
+                continuer = 0;
+            } else if (evenement.type == SDL_KEYDOWN && evenement.key.keysym.sym == SDLK_ESCAPE) {
+                continuer = 0;
+            } else if (evenement.type == SDL_KEYDOWN && evenement.key.keysym.sym == SDLK_k) {
+                joueur_changer_pv(&joueur, -1);
+            } else if (evenement.type == SDL_KEYDOWN && evenement.key.keysym.sym == SDLK_h) {
+                joueur_changer_pv(&joueur, 1);
+            } else if (evenement.type == SDL_KEYDOWN && evenement.key.keysym.sym == SDLK_j) {
+                attaque_lancer(&attaque);
+>>>>>>> origin/main
             }
 
             continue;
@@ -117,6 +171,7 @@ int main(int argc, char *argv[])
             continue;
         }
 
+<<<<<<< HEAD
         if (!carte_ennemis_valides(&carte)) {
             if (menu_message(
                     ecran,
@@ -126,6 +181,21 @@ int main(int argc, char *argv[])
 
             continue;
         }
+=======
+        joueur_lire_clavier(&joueur, SDL_GetKeyState(NULL));
+        joueur_mettre_a_jour(&joueur, &carte, dt);
+        attaque_mettre_a_jour(&attaque, &joueur, entites, dt);
+        entity_mettre_a_jour(entites, &joueur, dt);
+        camera_suivre(&camera, joueur.x + joueur.largeur / 2.0f, joueur.y + joueur.hauteur / 2.0f,
+                      carte_largeur_pixels(&carte), carte_hauteur_pixels(&carte));
+
+        SDL_FillRect(ecran, NULL, SDL_MapRGB(ecran->format, 0x00, 0x4C, 0xFF));
+        carte_dessiner(&carte, ecran, &camera);
+        entity_dessiner_tout(entites, ecran, &camera);
+        joueur_dessiner(&joueur, ecran, &camera);
+        attaque_dessiner(&attaque, ecran, &camera);
+        hud_dessiner_barre_vie(ecran, joueur.pv, joueur.pv_max);
+>>>>>>> origin/main
 
         if (!recommencer(&joueur, &carte, &entites)) {
             if (menu_message(
@@ -239,7 +309,12 @@ int main(int argc, char *argv[])
 
         entity_liberer_tout(&entites);
     }
+<<<<<<< HEAD
 
+=======
+    entity_liberer_tout(&entites);
+    carte_liberer(&carte);
+>>>>>>> origin/main
     SDL_Quit();
 
     return EXIT_SUCCESS;
