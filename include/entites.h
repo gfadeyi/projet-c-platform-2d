@@ -6,7 +6,7 @@
 
 typedef enum {
     ENT_ENNEMI = 0,
-    ENT_OBJET  = 1
+    ENT_OBJET = 1
 } TypeEntite;
 
 typedef struct Entity {
@@ -17,24 +17,26 @@ typedef struct Entity {
     int largeur, hauteur;
 
     int direction;
-
-    int pv;
-    int pv_max;
+    int pv, pv_max;
     float invincibilite;
 
     float patrouille_min_x;
     float patrouille_max_x;
 
-    int actif;           
+    int actif;
     struct Entity *next;
 } Entity;
 
-Entity *entity_creer(TypeEntite type, float x, float y, int largeur, int hauteur);
+Entity *entity_creer(TypeEntite type, float x, float y,
+                     int largeur, int hauteur);
+
 void entity_ajouter(Entity **tete, Entity *nouvelle);
 void entity_liberer_tout(Entity **tete);
 
 void entity_infliger_degats_joueur(Joueur *joueur, int degats);
-void entity_mettre_a_jour(Entity *tete, Joueur *joueur, float dt);
+
+void entity_mettre_a_jour(Entity *tete, Joueur *joueur,
+                          float dt, const Carte *carte);
 
 void entity_dessiner_tout(const Entity *tete, SDL_Surface *ecran);
 

@@ -2,6 +2,7 @@
 #define JOUEUR_H
 
 #include <SDL.h>
+#include "carte.h"
 
 typedef struct {
     float x, y;
@@ -14,9 +15,11 @@ typedef struct {
 
 void joueur_initialiser(Joueur *joueur, float x, float y);
 
+int joueur_placer_depart(Joueur *joueur, const Carte *carte);
+
 void joueur_lire_clavier(Joueur *joueur, const Uint8 *touches);
 
-void joueur_mettre_a_jour(Joueur *joueur, float dt);
+void joueur_mettre_a_jour(Joueur *joueur, float dt, const Carte *carte);
 
 void joueur_changer_pv(Joueur *joueur, int delta);
 
