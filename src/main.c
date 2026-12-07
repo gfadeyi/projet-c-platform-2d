@@ -11,13 +11,19 @@
 #include "menu.h"
 #include "editeur.h"
 
-/* ================= PARTIE CALVIN ================= */
+#define DELAI_IMAGE_MS 16
+#define DT_MAX         0.05f
 
-static int recommencer(Joueur *joueur, const Carte *carte, Entity **entites)
+/* ================= PARTIE CALVIN & FARMATA ================= */
+
+static int recommencer(Joueur *joueur, const Carte *carte,
+                       Entity **entites, AttaqueJoueur *attaque)
 {
     joueur_initialiser(joueur, 100.0f, 100.0f);
+    attaque_initialiser(attaque);
     entity_liberer_tout(entites);
 
+    /* Ennemis places dans l'editeur */
     for (int l = 0; l < carte->hauteur; l++) {
         for (int c = 0; c < carte->largeur; c++) {
             if (carte->cases[l * carte->largeur + c] == CASE_ENNEMI) {
@@ -38,6 +44,10 @@ static int recommencer(Joueur *joueur, const Carte *carte, Entity **entites)
             }
         }
     }
+
+    /* Drapeau d'arrivee (Farmata) */
+    float objectif_x = (float)carte_largeur_pixels(carte) - 100.0f;
+    entity_ajouter(entites, entity_creer(ENT_OBJECTIF, objectif_x, SOL_Y - 64.0f, 28, 64));
 
     return 1;
 }
@@ -100,6 +110,7 @@ int main(int argc, char *argv[])
         Camera camera;
         AttaqueJoueur attaque;
         Entity *entites = NULL;
+        EtatPartie etat_partie = PARTIE_EN_COURS;
         char chemin[TAILLE_CHEMIN];
 
         carte_chemin(nom, chemin);
@@ -119,7 +130,7 @@ int main(int argc, char *argv[])
             continue;
         }
 
-        if (!recommencer(&joueur, &carte, &entites)) {
+        if (!recommencer(&joueur, &carte, &entites, &attaque)) {
             carte_liberer(&carte);
             if (menu_message(ecran, "DEPART IMPOSSIBLE OU MEMOIRE INSUFFISANTE") == -1) {
                 application = 0;
@@ -127,9 +138,7 @@ int main(int argc, char *argv[])
             continue;
         }
 
-        /* Initialisation moteur / combat (Gael & Farmata) */
         camera_initialiser(&camera, LARGEUR_FENETRE, HAUTEUR_FENETRE);
-        attaque_initialiser(&attaque);
 
         char titre[120];
         snprintf(titre, sizeof(titre), "Platform 2D : %s | R recommencer | Echap menu", nom);
@@ -139,8 +148,6 @@ int main(int argc, char *argv[])
         Uint32 precedent = SDL_GetTicks();
 
         while (partie) {
-            int reset = 0;
-
             while (SDL_PollEvent(&ev)) {
                 if (ev.type == SDL_QUIT) {
                     partie = 0;
@@ -149,13 +156,22 @@ int main(int argc, char *argv[])
                     if (ev.key.keysym.sym == SDLK_ESCAPE) {
                         partie = 0;
                     } else if (ev.key.keysym.sym == SDLK_r) {
-                        reset = 1;
-                    } else if (ev.key.keysym.sym == SDLK_k) {
-                        joueur_changer_pv(&joueur, -1);
-                    } else if (ev.key.keysym.sym == SDLK_h) {
-                        joueur_changer_pv(&joueur, 1);
-                    } else if (ev.key.keysym.sym == SDLK_j) {
-                        attaque_lancer(&attaque);
+                        if (!recommencer(&joueur, &carte, &entites, &attaque)) {
+                            partie = 0;
+                            if (menu_message(ecran, "IMPOSSIBLE DE RECOMMENCER") == -1) {
+                                application = 0;
+                            }
+                        } else {
+                            etat_partie = PARTIE_EN_COURS;
+                        }
+                    } else if (etat_partie == PARTIE_EN_COURS) {
+                        if (ev.key.keysym.sym == SDLK_k) {
+                            joueur_changer_pv(&joueur, -1);
+                        } else if (ev.key.keysym.sym == SDLK_h) {
+                            joueur_changer_pv(&joueur, 1);
+                        } else if (ev.key.keysym.sym == SDLK_j) {
+                            attaque_lancer(&attaque);
+                        }
                     }
                 }
             }
@@ -167,33 +183,30 @@ int main(int argc, char *argv[])
             Uint32 actuel = SDL_GetTicks();
             float dt = (float)(actuel - precedent) / 1000.0f;
             precedent = actuel;
-            if (dt > 0.05f) {
-                dt = 0.05f;
+            if (dt > DT_MAX) {
+                dt = DT_MAX;
             }
 
-            if (!reset) {
+            if (etat_partie == PARTIE_EN_COURS) {
                 joueur_lire_clavier(&joueur, SDL_GetKeyState(NULL));
                 joueur_mettre_a_jour(&joueur, &carte, dt);
                 attaque_mettre_a_jour(&attaque, &joueur, entites, dt);
                 entity_mettre_a_jour(entites, &joueur, dt);
-                camera_suivre(
-                    &camera,
-                    joueur.x + joueur.largeur / 2.0f,
-                    joueur.y + joueur.hauteur / 2.0f,
-                    carte_largeur_pixels(&carte),
-                    carte_hauteur_pixels(&carte)
-                );
+
+                if (joueur.y >= carte_hauteur_pixels(&carte)) {
+                    joueur_changer_pv(&joueur, -joueur.pv);
+                }
+
+                etat_partie = entity_verifier_etat_partie(entites, &joueur);
             }
 
-            if (reset || joueur.y >= carte_hauteur_pixels(&carte) || joueur.pv == 0) {
-                if (!recommencer(&joueur, &carte, &entites)) {
-                    partie = 0;
-                    if (menu_message(ecran, "IMPOSSIBLE DE RECOMMENCER") == -1) {
-                        application = 0;
-                    }
-                    continue;
-                }
-            }
+            camera_suivre(
+                &camera,
+                joueur.x + joueur.largeur / 2.0f,
+                joueur.y + joueur.hauteur / 2.0f,
+                carte_largeur_pixels(&carte),
+                carte_hauteur_pixels(&carte)
+            );
 
             SDL_FillRect(ecran, NULL, SDL_MapRGB(ecran->format, 0x00, 0x4C, 0xFF));
             carte_dessiner(&carte, ecran, &camera);
@@ -201,9 +214,10 @@ int main(int argc, char *argv[])
             joueur_dessiner(&joueur, ecran, &camera);
             attaque_dessiner(&attaque, ecran, &camera);
             hud_dessiner_barre_vie(ecran, joueur.pv, joueur.pv_max);
+            entity_dessiner_fin_partie(etat_partie, ecran);
 
             SDL_Flip(ecran);
-            SDL_Delay(16);
+            SDL_Delay(DELAI_IMAGE_MS);
         }
 
         entity_liberer_tout(&entites);

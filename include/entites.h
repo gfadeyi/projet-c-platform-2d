@@ -7,8 +7,15 @@
 
 typedef enum {
     ENT_ENNEMI = 0,
-    ENT_OBJET  = 1
+    ENT_OBJET  = 1,
+    ENT_OBJECTIF = 2
 } TypeEntite;
+
+typedef enum {
+    PARTIE_EN_COURS = 0,
+    PARTIE_VICTOIRE = 1,
+    PARTIE_DEFAITE  = 2
+} EtatPartie;
 
 typedef struct Entity {
     TypeEntite type;
@@ -31,11 +38,11 @@ typedef struct Entity {
 } Entity;
 
 typedef struct {
-    int active;          /* 1 si le joueur frappe en ce moment, 0 sinon */
-    int direction;       /* 1 = droite, -1 = gauche */
-    float temps_restant; /* durée restante du coup en secondes */
-    float recharge;      /* temps d'attente avant le prochain coup */
-    SDL_Rect zone_coup;  /* rectangle de collision devant le joueur */
+    int active;       
+    int direction; 
+    float temps_restant;
+    float recharge;  
+    SDL_Rect zone_coup;
 } AttaqueJoueur;
 
 Entity *entity_creer(TypeEntite type, float x, float y, int largeur, int hauteur);
@@ -46,6 +53,9 @@ void entity_infliger_degats(Entity *cible, int degats);
 void entity_infliger_degats_joueur(Joueur *joueur, int degats);
 void entity_mettre_a_jour(Entity *tete, Joueur *joueur, float dt);
 void entity_dessiner_tout(const Entity *tete, SDL_Surface *ecran, const Camera *camera);
+
+EtatPartie entity_verifier_etat_partie(const Entity *tete, const Joueur *joueur);
+void entity_dessiner_fin_partie(EtatPartie etat, SDL_Surface *ecran);
 
 void attaque_initialiser(AttaqueJoueur *attaque);
 void attaque_lancer(AttaqueJoueur *attaque);
