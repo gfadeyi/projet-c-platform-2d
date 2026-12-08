@@ -9,6 +9,7 @@
 
 #define LARGEUR_JOUEUR 32
 #define HAUTEUR_JOUEUR 48
+#define COLONNE_DEPART 3
 
 #define PV_MAX_JOUEUR 5
 
@@ -16,22 +17,50 @@
 
 #define DUREE_CLIGNOTEMENT 0.1f
 
-void joueur_initialiser(Joueur *joueur, float x, float y)
+static int joueur_trouver_depart(const Carte *carte, float *x, float *y)
 {
+    for (int i = 0; i < carte->largeur; i++) {
+        int colonne = (COLONNE_DEPART + i) % carte->largeur;
+        for (int rangee = 1; rangee < carte->hauteur; rangee++) {
+            float gauche = (float)(colonne * TAILLE_TUILE);
+            float haut = (float)(rangee * TAILLE_TUILE - HAUTEUR_JOUEUR);
+            if (haut >= 0.0f
+                && carte_case_solide(carte, colonne, rangee)
+                && !carte_rectangle_touche_solide(carte, gauche, haut,
+                                                  LARGEUR_JOUEUR, HAUTEUR_JOUEUR)) {
+                *x = gauche;
+                *y = haut;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+int joueur_initialiser(Joueur *joueur, const Carte *carte)
+{
+    float x;
+    float y;
+
+    if (!joueur_trouver_depart(carte, &x, &y)) {
+        return 0;
+    }
+
     joueur->x = x;
     joueur->y = y;
     joueur->vx = 0.0f;
     joueur->vy = 0.0f;
     joueur->largeur = LARGEUR_JOUEUR;
     joueur->hauteur = HAUTEUR_JOUEUR;
-    joueur->au_sol = 0;
-    joueur->etat = ETAT_CHUTE;
+    joueur->au_sol = 1;
+    joueur->etat = ETAT_IMMOBILE;
     joueur->direction = 1;
     joueur->pv_max = PV_MAX_JOUEUR;
     joueur->pv = PV_MAX_JOUEUR;
     joueur->invincibilite = 0.0f;
     joueur->depart_x = x;
     joueur->depart_y = y;
+    return 1;
 }
 
 void joueur_changer_pv(Joueur *joueur, int delta)
@@ -92,6 +121,10 @@ static void deplacer_en_x(Joueur *joueur, const Carte *carte, float dx)
 static void deplacer_en_y(Joueur *joueur, const Carte *carte, float dy)
 {
     joueur->y += dy;
+    if (joueur->y <= 0.0f && dy < 0.0f) {
+        joueur->y = 0.0f;
+        joueur->vy = 0.0f;
+    }
     if (!carte_rectangle_touche_solide(carte, joueur->x, joueur->y, joueur->largeur, joueur->hauteur)) {
         return;
     }
@@ -101,9 +134,6 @@ static void deplacer_en_y(Joueur *joueur, const Carte *carte, float dy)
         joueur->au_sol = 1;
     } else if (dy < 0.0f) {
         int rangee = (int)(joueur->y / TAILLE_TUILE);
-        if (joueur->y < 0.0f) {
-            rangee = -1;
-        }
         joueur->y = (float)((rangee + 1) * TAILLE_TUILE);
     }
     joueur->vy = 0.0f;
@@ -151,6 +181,8 @@ void joueur_mettre_a_jour(Joueur *joueur, const Carte *carte, float dt)
         joueur->y = joueur->depart_y;
         joueur->vx = 0.0f;
         joueur->vy = 0.0f;
+        joueur->au_sol = 1;
+        joueur->etat = ETAT_IMMOBILE;
     }
 }
 

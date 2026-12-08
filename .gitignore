@@ -67,3 +67,6 @@ docs/GUIDE_DU_CODE.md
 # Sorties redirigées par SDL 1.2 sous Windows
 stdout.txt
 stderr.txt
+
+# Réglages d'affichage des dossiers Windows
+desktop.ini

@@ -24,7 +24,7 @@ typedef struct {
     float depart_x, depart_y;
 } Joueur;
 
-void joueur_initialiser(Joueur *joueur, float x, float y);
+int joueur_initialiser(Joueur *joueur, const Carte *carte);
 
 void joueur_lire_clavier(Joueur *joueur, const Uint8 *touches);
 
