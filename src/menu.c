@@ -136,7 +136,7 @@ ChoixMenu menu_executer(SDL_Surface *ecran)
     const char *textes[] = {"JOUER", "EDITEUR DE CARTE", "QUITTER"};
     const ChoixMenu choix[] = {MENU_JOUER, MENU_EDITEUR, MENU_QUITTER};
 
-    SDL_WM_SetCaption("Platform 2D", NULL);
+    SDL_WM_SetCaption("Tranch - o", NULL);
 
     while (1) {
         while (SDL_PollEvent(&ev)) {
@@ -157,10 +157,50 @@ ChoixMenu menu_executer(SDL_Surface *ecran)
         }
 
         fond(ecran);
-        texte_centre(ecran, "PLATFORM 2D", 100, 6);
+        texte_centre(ecran, "TRANCH - O", 100, 6);
 
         for (int i = 0; i < 3; i++) {
-            SDL_Rect bouton = {(ecran->w - 400) / 2, 220 + i * 90, 400, 60};
+            SDL_Rect bouton = {(Sint16)((ecran->w - 400) / 2), (Sint16)(220 + i * 90), 400, 60};
+            menu_bouton(ecran, bouton, textes[i], selection == i);
+        }
+
+        texte_centre(ecran, "FLECHES : CHOISIR - ENTREE : VALIDER", 530, 2);
+        SDL_Flip(ecran);
+        SDL_Delay(16);
+    }
+}
+
+ChoixPause menu_pause(SDL_Surface *ecran)
+{
+    int selection = 0;
+    SDL_Event ev;
+
+    const char *textes[] = {"REPRENDRE", "RECOMMENCER", "QUITTER"};
+    const ChoixPause choix[] = {PAUSE_REPRENDRE, PAUSE_RECOMMENCER, PAUSE_QUITTER};
+
+    while (1) {
+        while (SDL_PollEvent(&ev)) {
+            if (ev.type == SDL_QUIT) {
+                return PAUSE_FERMER;
+            }
+            if (ev.type == SDL_KEYDOWN) {
+                if (ev.key.keysym.sym == SDLK_UP) {
+                    selection = (selection + 2) % 3;
+                } else if (ev.key.keysym.sym == SDLK_DOWN) {
+                    selection = (selection + 1) % 3;
+                } else if (ev.key.keysym.sym == SDLK_RETURN) {
+                    return choix[selection];
+                } else if (ev.key.keysym.sym == SDLK_ESCAPE || ev.key.keysym.sym == SDLK_p) {
+                    return PAUSE_REPRENDRE;
+                }
+            }
+        }
+
+        fond(ecran);
+        texte_centre(ecran, "PAUSE", 100, 6);
+
+        for (int i = 0; i < 3; i++) {
+            SDL_Rect bouton = {(Sint16)((ecran->w - 400) / 2), (Sint16)(220 + i * 90), 400, 60};
             menu_bouton(ecran, bouton, textes[i], selection == i);
         }
 
@@ -174,13 +214,10 @@ int menu_choisir_carte(SDL_Surface *ecran, char nom[TAILLE_NOM_CARTE], int creat
 {
     char noms[MAX_CARTES][TAILLE_NOM_CARTE];
     int nombre = carte_lister(noms);
-    int total = nombre + creation;
+    int total = nombre + 1; /* +1 pour "NOUVELLE CARTE" (editeur) ou "LEVEL 1" (jouer) */
     int selection = 0;
+    int confirmation_suppr = 0;
     SDL_Event ev;
-
-    if (total == 0) {
-        return menu_message(ecran, "AUCUNE CARTE : PASSE PAR EDITER");
-    }
 
     while (1) {
         while (SDL_PollEvent(&ev)) {
@@ -188,17 +225,40 @@ int menu_choisir_carte(SDL_Surface *ecran, char nom[TAILLE_NOM_CARTE], int creat
                 return -1;
             }
             if (ev.type == SDL_KEYDOWN) {
-                if (ev.key.keysym.sym == SDLK_ESCAPE) {
+                SDLKey touche = ev.key.keysym.sym;
+
+                if (touche == SDLK_ESCAPE) {
                     return 0;
-                } else if (ev.key.keysym.sym == SDLK_UP) {
+                } else if (touche == SDLK_UP) {
                     selection = (selection + total - 1) % total;
-                } else if (ev.key.keysym.sym == SDLK_DOWN) {
+                    confirmation_suppr = 0;
+                } else if (touche == SDLK_DOWN) {
                     selection = (selection + 1) % total;
-                } else if (ev.key.keysym.sym == SDLK_RETURN) {
-                    if (creation && selection == 0) {
-                        nom[0] = '\0';
+                    confirmation_suppr = 0;
+                } else if ((touche == SDLK_DELETE || touche == SDLK_BACKSPACE) && selection > 0) {
+                    if (!confirmation_suppr) {
+                        confirmation_suppr = 1;
                     } else {
-                        strcpy(nom, noms[selection - creation]);
+                        char chemin[TAILLE_CHEMIN];
+                        if (carte_chemin(noms[selection - 1], chemin)) {
+                            remove(chemin);
+                            nombre = carte_lister(noms);
+                            total = nombre + 1;
+                            if (selection >= total) {
+                                selection = total - 1;
+                            }
+                        }
+                        confirmation_suppr = 0;
+                    }
+                } else if (touche == SDLK_RETURN) {
+                    if (selection == 0) {
+                        if (creation) {
+                            nom[0] = '\0';
+                        } else {
+                            strcpy(nom, "LEVEL 1");
+                        }
+                    } else {
+                        strcpy(nom, noms[selection - 1]);
                     }
                     return 1;
                 }
@@ -206,15 +266,28 @@ int menu_choisir_carte(SDL_Surface *ecran, char nom[TAILLE_NOM_CARTE], int creat
         }
 
         fond(ecran);
-        texte_centre(ecran, creation ? "CREER OU EDITER" : "CHOISIR UNE CARTE", 40, 4);
-        texte_centre(ecran, "FLECHES - ENTREE - ECHAP POUR REVENIR", 95, 2);
+        texte_centre(ecran, creation ? "CREER OU EDITER" : "CHOISIR UN NIVEAU", 40, 4);
+        texte_centre(
+            ecran,
+            confirmation_suppr
+                ? "CONFIRMER : RAPPUIE SUR SUPPR POUR EFFACER"
+                : "FLECHES : DEFILER - ENTREE : VALIDER - SUPPR : EFFACER",
+            95,
+            1
+        );
 
         int debut = selection >= 8 ? selection - 7 : 0;
 
         for (int i = debut; i < total && i < debut + 8; i++) {
-            const char *texte = (creation && i == 0) ? "NOUVELLE CARTE" : noms[i - creation];
-            SDL_Rect bouton = {40, 135 + (i - debut) * 48, 720, 40};
-            menu_bouton(ecran, bouton, texte, i == selection);
+            char libelle[64];
+            if (i == 0) {
+                strcpy(libelle, creation ? "NOUVELLE CARTE" : "PREDEFINI : LEVEL 1");
+            } else {
+                snprintf(libelle, sizeof(libelle), "PERSO : %s", noms[i - 1]);
+            }
+
+            SDL_Rect bouton = {40, (Sint16)(135 + (i - debut) * 48), 720, 40};
+            menu_bouton(ecran, bouton, libelle, i == selection);
         }
 
         SDL_Flip(ecran);

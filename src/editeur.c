@@ -5,15 +5,21 @@
 #include <stdio.h>
 #include <string.h>
 
-#define CASE_EDITEUR 32
-#define GRILLE_X 80
-#define GRILLE_Y 100
+#define CASE_EDITEUR      24
+#define COLONNES_VISIBLES 30
+#define GRILLE_X          40
+#define GRILLE_Y          95
 
 static int enregistrer(SDL_Surface *ecran, const Carte *carte,
                        char *nom, int autre_nom, char *message)
 {
     char choisi[TAILLE_NOM_CARTE];
     char chemin[TAILLE_CHEMIN];
+
+    if (!carte_a_drapeau(carte)) {
+        strcpy(message, "PLACE UN DRAPEAU AVANT DE SAUVER");
+        return 0;
+    }
 
     if (*nom == '\0' || autre_nom) {
         int resultat = menu_saisir_nom(ecran, choisi);
@@ -44,35 +50,37 @@ static int enregistrer(SDL_Surface *ecran, const Carte *carte,
 }
 
 static void dessiner_editeur(SDL_Surface *ecran, const Carte *carte,
-                             const char *nom, int outil, const char *message)
+                             const char *nom, int outil, int decalage_x,
+                             const char *message)
 {
-    const char *textes[] = {"BLOC", "GOMME", "ENNEMI", "VIDER", "SAUVER"};
-    const int outils[] = {CASE_SOLIDE, CASE_VIDE, CASE_ENNEMI};
+    const char *textes[] = {"BLOC", "GOMME", "ENNEMI", "GEMME", "DRAPEAU", "VIDER", "SAUVER"};
+    const int outils[] = {CASE_SOLIDE, CASE_VIDE, CASE_ENNEMI, CASE_GEMME, CASE_DRAPEAU};
     char titre[80];
 
     SDL_FillRect(ecran, NULL, SDL_MapRGB(ecran->format, 20, 26, 46));
 
-    for (int i = 0; i < 5; i++) {
-        SDL_Rect bouton = {(Sint16)(20 + i * 155), 10, 140, 44};
-        menu_bouton(ecran, bouton, textes[i], i < 3 && outil == outils[i]);
+    for (int i = 0; i < 7; i++) {
+        SDL_Rect bouton = {(Sint16)(11 + i * 112), 10, 106, 42};
+        menu_bouton(ecran, bouton, textes[i], i < 5 && outil == outils[i]);
     }
 
     snprintf(titre, sizeof(titre), "CARTE : %s", *nom ? nom : "SANS NOM");
-    menu_texte(ecran, titre, 80, 68, 2);
-    menu_texte(ecran, "R : RENOMMER - ECHAP : MENU", 450, 74, 1);
+    menu_texte(ecran, titre, 40, 64, 2);
+    menu_texte(ecran, "FLECHES : DEFILER - R : RENOMMER - ECHAP : MENU", 380, 70, 1);
 
     SDL_Rect grille = {
         GRILLE_X,
         GRILLE_Y,
-        CARTE_COLONNES * CASE_EDITEUR,
+        COLONNES_VISIBLES * CASE_EDITEUR,
         CARTE_LIGNES * CASE_EDITEUR
     };
     SDL_FillRect(ecran, &grille, SDL_MapRGB(ecran->format, 80, 95, 120));
 
     for (int l = 0; l < CARTE_LIGNES; l++) {
-        for (int c = 0; c < CARTE_COLONNES; c++) {
+        for (int cv = 0; cv < COLONNES_VISIBLES; cv++) {
+            int c = cv + decalage_x;
             SDL_Rect case_rect = {
-                (Sint16)(GRILLE_X + c * CASE_EDITEUR),
+                (Sint16)(GRILLE_X + cv * CASE_EDITEUR),
                 (Sint16)(GRILLE_Y + l * CASE_EDITEUR),
                 CASE_EDITEUR - 1,
                 CASE_EDITEUR - 1
@@ -85,6 +93,10 @@ static void dessiner_editeur(SDL_Surface *ecran, const Carte *carte,
                 couleur = SDL_MapRGB(ecran->format, 60, 160, 60);
             } else if (val == CASE_ENNEMI) {
                 couleur = SDL_MapRGB(ecran->format, 230, 60, 60);
+            } else if (val == CASE_GEMME) {
+                couleur = SDL_MapRGB(ecran->format, 240, 210, 40);
+            } else if (val == CASE_DRAPEAU) {
+                couleur = SDL_MapRGB(ecran->format, 40, 220, 220);
             }
 
             SDL_FillRect(ecran, &case_rect, couleur);
@@ -92,7 +104,7 @@ static void dessiner_editeur(SDL_Surface *ecran, const Carte *carte,
     }
 
     if (message[0] != '\0') {
-        menu_texte(ecran, message, 80, 585, 1);
+        menu_texte(ecran, message, 40, 568, 2);
     }
 
     SDL_Flip(ecran);
@@ -106,6 +118,7 @@ int editeur_executer(SDL_Surface *ecran, const char *nom_initial)
     char chemin[TAILLE_CHEMIN];
     char message[120] = "";
     int outil = CASE_SOLIDE;
+    int decalage_x = 0;
 
     if (nom_initial != NULL && *nom_initial != '\0') {
         if (!carte_chemin(nom_initial, chemin) || !carte_charger(&carte, chemin)) {
@@ -116,7 +129,7 @@ int editeur_executer(SDL_Surface *ecran, const char *nom_initial)
         carte_initialiser(&carte);
     }
 
-    SDL_WM_SetCaption("Platform 2D : editeur", NULL);
+    SDL_WM_SetCaption("Tranch - o : editeur", NULL);
 
     while (1) {
         while (SDL_PollEvent(&ev)) {
@@ -130,6 +143,10 @@ int editeur_executer(SDL_Surface *ecran, const char *nom_initial)
                 if (touche == SDLK_ESCAPE) {
                     carte_liberer(&carte);
                     return 0;
+                } else if (touche == SDLK_LEFT && decalage_x > 0) {
+                    decalage_x--;
+                } else if (touche == SDLK_RIGHT && decalage_x < CARTE_COLONNES - COLONNES_VISIBLES) {
+                    decalage_x++;
                 } else if (touche == SDLK_r) {
                     if (enregistrer(ecran, &carte, nom, 1, message)) {
                         carte_liberer(&carte);
@@ -152,10 +169,10 @@ int editeur_executer(SDL_Surface *ecran, const char *nom_initial)
                     droite = ev.motion.state & SDL_BUTTON(SDL_BUTTON_RIGHT);
                 }
 
-                /* Clic sur les 5 boutons du haut */
-                if (ev.type == SDL_MOUSEBUTTONDOWN && gauche && y >= 10 && y < 54) {
-                    for (int i = 0; i < 5; i++) {
-                        if (x >= 20 + i * 155 && x < 160 + i * 155) {
+                /* Clic sur les 7 boutons du haut */
+                if (ev.type == SDL_MOUSEBUTTONDOWN && gauche && y >= 10 && y < 52) {
+                    for (int i = 0; i < 7; i++) {
+                        if (x >= 11 + i * 112 && x < 117 + i * 112) {
                             if (i == 0) {
                                 outil = CASE_SOLIDE;
                             } else if (i == 1) {
@@ -163,10 +180,14 @@ int editeur_executer(SDL_Surface *ecran, const char *nom_initial)
                             } else if (i == 2) {
                                 outil = CASE_ENNEMI;
                             } else if (i == 3) {
+                                outil = CASE_GEMME;
+                            } else if (i == 4) {
+                                outil = CASE_DRAPEAU;
+                            } else if (i == 5) {
                                 carte_liberer(&carte);
                                 carte_initialiser(&carte);
                                 strcpy(message, "CARTE VIDEE");
-                            } else if (i == 4 && enregistrer(ecran, &carte, nom, 0, message)) {
+                            } else if (i == 6 && enregistrer(ecran, &carte, nom, 0, message)) {
                                 carte_liberer(&carte);
                                 return 1;
                             }
@@ -177,10 +198,10 @@ int editeur_executer(SDL_Surface *ecran, const char *nom_initial)
                 /* Clic gauche (outil) ou droit (gomme) sur la grille */
                 if ((gauche || droite)
                     && x >= GRILLE_X && y >= GRILLE_Y
-                    && x < GRILLE_X + CARTE_COLONNES * CASE_EDITEUR
+                    && x < GRILLE_X + COLONNES_VISIBLES * CASE_EDITEUR
                     && y < GRILLE_Y + CARTE_LIGNES * CASE_EDITEUR) {
 
-                    int c = (x - GRILLE_X) / CASE_EDITEUR;
+                    int c = (x - GRILLE_X) / CASE_EDITEUR + decalage_x;
                     int l = (y - GRILLE_Y) / CASE_EDITEUR;
                     int valeur = droite ? CASE_VIDE : outil;
                     int pos = l * carte.largeur + c;
@@ -192,6 +213,14 @@ int editeur_executer(SDL_Surface *ecran, const char *nom_initial)
                             || carte.cases[(l - 1) * carte.largeur + c] != CASE_VIDE)) {
                         strcpy(message, "ENNEMI : METS DU SOL DESSOUS ET DU VIDE AU-DESSUS");
                     } else if (carte.cases[pos] != valeur) {
+                        /* 1 seul drapeau max : on efface l'ancien s'il existe */
+                        if (valeur == CASE_DRAPEAU) {
+                            for (int i = 0; i < carte.largeur * carte.hauteur; i++) {
+                                if (carte.cases[i] == CASE_DRAPEAU) {
+                                    carte.cases[i] = CASE_VIDE;
+                                }
+                            }
+                        }
                         carte.cases[pos] = valeur;
                         message[0] = '\0';
                     }
@@ -199,7 +228,7 @@ int editeur_executer(SDL_Surface *ecran, const char *nom_initial)
             }
         }
 
-        dessiner_editeur(ecran, &carte, nom, outil, message);
+        dessiner_editeur(ecran, &carte, nom, outil, decalage_x, message);
         SDL_Delay(16);
     }
 }

@@ -176,7 +176,7 @@ void carte_initialiser(Carte *carte)
 
 int carte_nom_valide(const char *nom)
 {
-    int longueur = strlen(nom);
+    int longueur = (int)strlen(nom);
 
     if (longueur == 0 || longueur >= TAILLE_NOM_CARTE) {
         return 0;
@@ -216,7 +216,7 @@ int carte_lister(char noms[MAX_CARTES][TAILLE_NOM_CARTE])
     }
 
     while ((entree = readdir(dossier)) != NULL && nombre < MAX_CARTES) {
-        int longueur = strlen(entree->d_name);
+        int longueur = (int)strlen(entree->d_name);
 
         if (longueur <= 4 || longueur - 4 >= TAILLE_NOM_CARTE) {
             continue;
@@ -266,6 +266,10 @@ int carte_sauvegarder(const Carte *carte, const char *chemin)
                 symbole = '#';
             } else if (val == CASE_ENNEMI) {
                 symbole = 'E';
+            } else if (val == CASE_GEMME) {
+                symbole = 'G';
+            } else if (val == CASE_DRAPEAU) {
+                symbole = 'D';
             }
 
             fputc(symbole, fichier);
@@ -298,7 +302,7 @@ int carte_charger(Carte *carte, const char *chemin)
             return 0;
         }
 
-        int longueur = strlen(texte);
+        int longueur = (int)strlen(texte);
         while (longueur > 0 && (texte[longueur - 1] == '\n' || texte[longueur - 1] == '\r')) {
             longueur--;
         }
@@ -314,6 +318,10 @@ int carte_charger(Carte *carte, const char *chemin)
                 carte_changer_case(carte, c, l, CASE_SOLIDE);
             } else if (texte[c] == 'E') {
                 carte_changer_case(carte, c, l, CASE_ENNEMI);
+            } else if (texte[c] == 'G') {
+                carte_changer_case(carte, c, l, CASE_GEMME);
+            } else if (texte[c] == 'D') {
+                carte_changer_case(carte, c, l, CASE_DRAPEAU);
             } else if (texte[c] == '.') {
                 carte_changer_case(carte, c, l, CASE_VIDE);
             } else {
@@ -346,4 +354,14 @@ int carte_ennemis_valides(const Carte *carte)
     }
 
     return 1;
+}
+
+int carte_a_drapeau(const Carte *carte)
+{
+    for (int i = 0; i < carte->largeur * carte->hauteur; i++) {
+        if (carte->cases[i] == CASE_DRAPEAU) {
+            return 1;
+        }
+    }
+    return 0;
 }

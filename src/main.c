@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <SDL.h>
 
 #include "config.h"
@@ -17,37 +18,69 @@
 /* ================= PARTIE CALVIN & FARMATA ================= */
 
 static int recommencer(Joueur *joueur, const Carte *carte,
-                       Entity **entites, AttaqueJoueur *attaque)
+                       Entity **entites, AttaqueJoueur *attaque,
+                       int est_level_1)
 {
     joueur_initialiser(joueur, 100.0f, 100.0f);
     attaque_initialiser(attaque);
     entity_liberer_tout(entites);
 
-    /* Ennemis places dans l'editeur */
+    if (est_level_1) {
+        float objectif_x = (float)carte_largeur_pixels(carte) - 100.0f;
+        entity_ajouter(entites, entity_creer(ENT_ENNEMI,   350.0f, SOL_Y - 48.0f, 32, 48));
+        entity_ajouter(entites, entity_creer(ENT_OBJET,    520.0f, SOL_Y - 25.0f, 20, 20));
+        entity_ajouter(entites, entity_creer(ENT_OBJECTIF, objectif_x, SOL_Y - 64.0f, 28, 64));
+        return 1;
+    }
+
     for (int l = 0; l < carte->hauteur; l++) {
         for (int c = 0; c < carte->largeur; c++) {
-            if (carte->cases[l * carte->largeur + c] == CASE_ENNEMI) {
-                Entity *ennemi = entity_creer(
+            int val = carte->cases[l * carte->largeur + c];
+
+            if (val == CASE_ENNEMI) {
+                Entity *e = entity_creer(
                     ENT_ENNEMI,
                     c * TAILLE_TUILE + 4,
                     (l + 1) * TAILLE_TUILE - 48,
                     32,
                     48
                 );
-
-                if (ennemi == NULL) {
+                if (e == NULL) {
                     entity_liberer_tout(entites);
                     return 0;
                 }
+                entity_ajouter(entites, e);
 
-                entity_ajouter(entites, ennemi);
+            } else if (val == CASE_GEMME) {
+                Entity *g = entity_creer(
+                    ENT_OBJET,
+                    c * TAILLE_TUILE + 6,
+                    l * TAILLE_TUILE + 6,
+                    20,
+                    20
+                );
+                if (g == NULL) {
+                    entity_liberer_tout(entites);
+                    return 0;
+                }
+                entity_ajouter(entites, g);
+
+            } else if (val == CASE_DRAPEAU) {
+                Entity *d = entity_creer(
+                    ENT_OBJECTIF,
+                    c * TAILLE_TUILE + 2,
+                    (l + 1) * TAILLE_TUILE - 64,
+                    28,
+                    64
+                );
+                if (d == NULL) {
+                    entity_liberer_tout(entites);
+                    return 0;
+                }
+                entity_ajouter(entites, d);
             }
         }
     }
-
-    /* Drapeau d'arrivee (Farmata) */
-    float objectif_x = (float)carte_largeur_pixels(carte) - 100.0f;
-    entity_ajouter(entites, entity_creer(ENT_OBJECTIF, objectif_x, SOL_Y - 64.0f, 28, 64));
 
     return 1;
 }
@@ -81,7 +114,6 @@ int main(int argc, char *argv[])
     }
 
     while (application) {
-        /* Menu et choix de carte (Calvin) */
         ChoixMenu choix = menu_executer(ecran);
 
         if (choix == MENU_QUITTER) {
@@ -111,26 +143,44 @@ int main(int argc, char *argv[])
         AttaqueJoueur attaque;
         Entity *entites = NULL;
         EtatPartie etat_partie = PARTIE_EN_COURS;
-        char chemin[TAILLE_CHEMIN];
+        int est_level_1 = (strcmp(nom, "LEVEL 1") == 0);
 
-        carte_chemin(nom, chemin);
-
-        if (!carte_charger(&carte, chemin)) {
-            if (menu_message(ecran, "CARTE ABSENTE OU INVALIDE") == -1) {
-                application = 0;
+        if (est_level_1) {
+            if (!carte_creer_niveau_test(&carte)) {
+                if (menu_message(ecran, "ERREUR CREATION LEVEL 1") == -1) {
+                    application = 0;
+                }
+                continue;
             }
-            continue;
+        } else {
+            char chemin[TAILLE_CHEMIN];
+            carte_chemin(nom, chemin);
+
+            if (!carte_charger(&carte, chemin)) {
+                if (menu_message(ecran, "CARTE ABSENTE OU INVALIDE") == -1) {
+                    application = 0;
+                }
+                continue;
+            }
+
+            if (!carte_a_drapeau(&carte)) {
+                carte_liberer(&carte);
+                if (menu_message(ecran, "AJOUTE UN DRAPEAU DANS L EDITEUR") == -1) {
+                    application = 0;
+                }
+                continue;
+            }
+
+            if (!carte_ennemis_valides(&carte)) {
+                carte_liberer(&carte);
+                if (menu_message(ecran, "ENNEMI : SOL DESSOUS ET VIDE AU-DESSUS") == -1) {
+                    application = 0;
+                }
+                continue;
+            }
         }
 
-        if (!carte_ennemis_valides(&carte)) {
-            carte_liberer(&carte);
-            if (menu_message(ecran, "ENNEMI : SOL DESSOUS ET VIDE AU-DESSUS") == -1) {
-                application = 0;
-            }
-            continue;
-        }
-
-        if (!recommencer(&joueur, &carte, &entites, &attaque)) {
+        if (!recommencer(&joueur, &carte, &entites, &attaque, est_level_1)) {
             carte_liberer(&carte);
             if (menu_message(ecran, "DEPART IMPOSSIBLE OU MEMOIRE INSUFFISANTE") == -1) {
                 application = 0;
@@ -141,7 +191,7 @@ int main(int argc, char *argv[])
         camera_initialiser(&camera, LARGEUR_FENETRE, HAUTEUR_FENETRE);
 
         char titre[120];
-        snprintf(titre, sizeof(titre), "Platform 2D : %s | R recommencer | Echap menu", nom);
+        snprintf(titre, sizeof(titre), "Tranch - o : %s | Echap / P pause | R recommencer", nom);
         SDL_WM_SetCaption(titre, NULL);
 
         int partie = 1;
@@ -153,10 +203,30 @@ int main(int argc, char *argv[])
                     partie = 0;
                     application = 0;
                 } else if (ev.type == SDL_KEYDOWN) {
-                    if (ev.key.keysym.sym == SDLK_ESCAPE) {
-                        partie = 0;
+                    if (ev.key.keysym.sym == SDLK_ESCAPE || ev.key.keysym.sym == SDLK_p) {
+                        if (etat_partie != PARTIE_EN_COURS) {
+                            partie = 0;
+                        } else {
+                            ChoixPause pause = menu_pause(ecran);
+                            if (pause == PAUSE_FERMER) {
+                                partie = 0;
+                                application = 0;
+                            } else if (pause == PAUSE_QUITTER) {
+                                partie = 0;
+                            } else if (pause == PAUSE_RECOMMENCER) {
+                                if (!recommencer(&joueur, &carte, &entites, &attaque, est_level_1)) {
+                                    partie = 0;
+                                    if (menu_message(ecran, "IMPOSSIBLE DE RECOMMENCER") == -1) {
+                                        application = 0;
+                                    }
+                                } else {
+                                    etat_partie = PARTIE_EN_COURS;
+                                }
+                            }
+                            precedent = SDL_GetTicks();
+                        }
                     } else if (ev.key.keysym.sym == SDLK_r) {
-                        if (!recommencer(&joueur, &carte, &entites, &attaque)) {
+                        if (!recommencer(&joueur, &carte, &entites, &attaque, est_level_1)) {
                             partie = 0;
                             if (menu_message(ecran, "IMPOSSIBLE DE RECOMMENCER") == -1) {
                                 application = 0;
