@@ -5,11 +5,31 @@ Projet final du cours de Langage C (ESGI, 2e année, 2026-2027).
 
 ## Le jeu
 
-- Déplacement du joueur (course, saut, collisions)
-- Ennemis et combat
-- Menu interactif : sélection et personnalisation du personnage avant de lancer la partie
-- Éditeur de cartes
-- Système de plugins (extensions chargées par le jeu)
+Fonctionnalités prévues dans le sujet, et leur état au rendu :
+
+| Fonctionnalité | État |
+| --- | --- |
+| Déplacement du joueur : course, saut, gravité, collisions avec le niveau | Fait |
+| Niveau en cases (tuiles) et caméra qui suit le joueur | Fait |
+| Barre de vie (HUD) | Fait |
+| Ennemis : patrouille, dégâts au contact | Fait |
+| Combat : attaque du joueur, dégâts et invincibilité | Fait |
+| Objectif de fin (drapeau) et écrans de victoire / défaite | Fait |
+| Menu principal, choix du niveau et menu pause | Fait |
+| Éditeur de cartes, sauvegarde et chargement des niveaux (`maps/`) | Fait |
+| Sélection et personnalisation du personnage | À compléter |
+| Système de plugins | À compléter |
+
+## Contrôles
+
+| Touche | Action |
+| --- | --- |
+| Flèches gauche / droite | Courir |
+| Espace ou flèche haut | Sauter (appui court : petit saut, appui long : grand saut) |
+| J | Attaquer |
+| Échap ou P | Pause |
+| R | Recommencer le niveau |
+| Flèches haut / bas puis Entrée | Choisir dans le menu |
 
 ## Répartition des tâches
 
@@ -24,7 +44,7 @@ Pour garantir un travail équitable, la charge de chaque tâche est estimée en 
 Notes :
 
 - La répartition s'applique au travail restant après le prototype du 18/11/2026 ; le code déjà écrit reste attribué à son auteur.
-- Les structures partagées (`Entity`, `Level`) et les fonctions appelées entre modules sont définies en commun.
+- Les structures partagées (`Entity`, `Joueur`, `Carte`) et les fonctions appelées entre modules sont définies en commun.
 - La répartition est revue chaque semaine et ajustée si une tâche s'avère plus longue que prévu.
 
 ## Échéances
@@ -99,16 +119,23 @@ make clean  # supprime les fichiers générés
 
 Le jeu s'ouvre dans une fenêtre de 800×600. Échap ou la croix le ferment.
 
-## Organisation du dépôt (prévue)
+## Architecture du code
 
-| Dossier | Contenu |
-| --- | --- |
-| `src/` | Code source (`.c`) |
-| `include/` | En-têtes (`.h`) |
-| `assets/` | Images, sons, polices |
-| `maps/` | Cartes créées avec l'éditeur |
-| `plugins/` | Extensions du jeu |
-| `docs/` | Roadmap et documents du projet |
+Chaque module a un en-tête dans `include/` et son code dans `src/`.
+
+| Module | Rôle | Auteur |
+| --- | --- | --- |
+| `main.c` | Fenêtre SDL, boucle de jeu (événements, mise à jour, dessin), pas de temps `dt` | Gaël (squelette), branchements de chacun |
+| `config.h` | Constantes communes : taille de la fenêtre, taille des cases | Gaël |
+| `joueur.c` | Joueur : contrôles, états, physique, collisions avec le niveau, dessin | Gaël |
+| `carte.c` | Partie Gaël : niveau en cases, collisions avec les blocs, dessin, niveau de test. Partie Calvin : sauvegarde, chargement et vérification des fichiers de niveau | Gaël et Calvin |
+| `camera.c` | Caméra qui suit le joueur sans sortir du niveau | Gaël |
+| `hud.c` | Barre de vie | Gaël |
+| `entites.c` | Ennemis et objets (liste chaînée), patrouille, combat, attaque du joueur | Farmata |
+| `menu.c` | Menu principal, choix du niveau, menu pause, messages | Calvin |
+| `editeur.c` | Éditeur de cartes | Calvin |
+
+Une image du jeu, dans l'ordre : lire le clavier, mettre à jour le joueur (physique et collisions), l'attaque et les entités, placer la caméra, puis tout dessiner et afficher.
 
 ## Travailler à trois
 
@@ -136,3 +163,30 @@ git add .
 git commit -m "feat: ajouter le saut du joueur"
 git push -u origin feature/ma-fonctionnalite
 ```
+
+## Rapport : contribution de chacun
+
+L'historique Git du dépôt permet de vérifier le travail de chaque membre (`git log --author=<nom>`).
+
+### Gaël — moteur et joueur
+
+Réalisé :
+
+- Squelette du jeu : fenêtre SDL, boucle de jeu, Makefile, configuration VS Code et README.
+- Pas de temps `dt` : les déplacements dépendent du temps écoulé et non du nombre d'images ; `dt` est plafonné à 0,05 s pour éviter un saut énorme après un ralentissement.
+- Joueur : course, saut (petit ou grand selon la durée d'appui), gravité, états (immobile, course, saut, chute) et direction.
+- Niveau en cases de 32 × 32 pixels, stocké dans un tableau alloué avec `malloc` et libéré à la fin.
+- Collisions : le déplacement est appliqué axe par axe (horizontal puis vertical) ; si le joueur entre dans un bloc, il est recollé contre son bord. On sait ainsi s'il touche un mur, le sol ou le plafond. Le déplacement est découpé en petits pas de 16 pixels au maximum pour ne jamais traverser un bloc.
+- Chute dans un trou : perte d'un point de vie et retour au point de départ.
+- Le joueur démarre et réapparaît sur un bloc. Le bord supérieur du niveau bloque sa montée.
+- Caméra centrée sur le joueur et bloquée aux bords du niveau.
+- Barre de vie dont la couleur change selon les points de vie restants.
+- Intégration : fusion des branches de chacun dans `main` et résolution des conflits.
+
+### Farmata — entités et combat
+
+_À compléter par Farmata._
+
+### Calvin — outils et interface
+
+_À compléter par Calvin._

@@ -1,7 +1,12 @@
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <dirent.h>
 
 #include "carte.h"
 #include "config.h"
+
+/* ================= PARTIE GAEL ================= */
 
 #define TEST_LARGEUR 25
 #define TEST_HAUTEUR 18
@@ -160,4 +165,203 @@ void carte_dessiner(const Carte *carte, SDL_Surface *ecran, const Camera *camera
             }
         }
     }
+}
+
+/* ================= PARTIE CALVIN ================= */
+
+void carte_initialiser(Carte *carte)
+{
+    carte_creer(carte, CARTE_COLONNES, CARTE_LIGNES);
+}
+
+int carte_nom_valide(const char *nom)
+{
+    int longueur = (int)strlen(nom);
+
+    if (longueur == 0 || longueur >= TAILLE_NOM_CARTE) {
+        return 0;
+    }
+
+    for (int i = 0; i < longueur; i++) {
+        char c = nom[i];
+        if (!((c >= 'a' && c <= 'z')
+              || (c >= 'A' && c <= 'Z')
+              || (c >= '0' && c <= '9')
+              || c == '_' || c == '-')) {
+            return 0;
+        }
+    }
+
+    return 1;
+}
+
+int carte_chemin(const char *nom, char chemin[TAILLE_CHEMIN])
+{
+    if (!carte_nom_valide(nom)) {
+        return 0;
+    }
+
+    sprintf(chemin, "maps/%s.txt", nom);
+    return 1;
+}
+
+int carte_lister(char noms[MAX_CARTES][TAILLE_NOM_CARTE])
+{
+    DIR *dossier = opendir("maps");
+    struct dirent *entree;
+    int nombre = 0;
+
+    if (dossier == NULL) {
+        return 0;
+    }
+
+    while ((entree = readdir(dossier)) != NULL && nombre < MAX_CARTES) {
+        int longueur = (int)strlen(entree->d_name);
+
+        if (longueur <= 4 || longueur - 4 >= TAILLE_NOM_CARTE) {
+            continue;
+        }
+
+        if (strcmp(entree->d_name + longueur - 4, ".txt") != 0) {
+            continue;
+        }
+
+        strncpy(noms[nombre], entree->d_name, longueur - 4);
+        noms[nombre][longueur - 4] = '\0';
+
+        if (carte_nom_valide(noms[nombre])) {
+            nombre++;
+        }
+    }
+
+    closedir(dossier);
+
+    for (int i = 0; i < nombre; i++) {
+        for (int j = i + 1; j < nombre; j++) {
+            if (strcmp(noms[i], noms[j]) > 0) {
+                char tmp[TAILLE_NOM_CARTE];
+                strcpy(tmp, noms[i]);
+                strcpy(noms[i], noms[j]);
+                strcpy(noms[j], tmp);
+            }
+        }
+    }
+
+    return nombre;
+}
+
+int carte_sauvegarder(const Carte *carte, const char *chemin)
+{
+    FILE *fichier = fopen(chemin, "w");
+    if (fichier == NULL) {
+        return 0;
+    }
+
+    for (int l = 0; l < carte->hauteur; l++) {
+        for (int c = 0; c < carte->largeur; c++) {
+            int val = carte->cases[l * carte->largeur + c];
+            char symbole = '.';
+
+            if (val == CASE_SOLIDE) {
+                symbole = '#';
+            } else if (val == CASE_ENNEMI) {
+                symbole = 'E';
+            } else if (val == CASE_GEMME) {
+                symbole = 'G';
+            } else if (val == CASE_DRAPEAU) {
+                symbole = 'D';
+            }
+
+            fputc(symbole, fichier);
+        }
+        fputc('\n', fichier);
+    }
+
+    fclose(fichier);
+    return 1;
+}
+
+int carte_charger(Carte *carte, const char *chemin)
+{
+    FILE *fichier = fopen(chemin, "r");
+    char texte[CARTE_COLONNES + 5];
+
+    if (fichier == NULL) {
+        return 0;
+    }
+
+    if (!carte_creer(carte, CARTE_COLONNES, CARTE_LIGNES)) {
+        fclose(fichier);
+        return 0;
+    }
+
+    for (int l = 0; l < CARTE_LIGNES; l++) {
+        if (fgets(texte, sizeof(texte), fichier) == NULL) {
+            carte_liberer(carte);
+            fclose(fichier);
+            return 0;
+        }
+
+        int longueur = (int)strlen(texte);
+        while (longueur > 0 && (texte[longueur - 1] == '\n' || texte[longueur - 1] == '\r')) {
+            longueur--;
+        }
+
+        if (longueur != CARTE_COLONNES) {
+            carte_liberer(carte);
+            fclose(fichier);
+            return 0;
+        }
+
+        for (int c = 0; c < CARTE_COLONNES; c++) {
+            if (texte[c] == '#') {
+                carte_changer_case(carte, c, l, CASE_SOLIDE);
+            } else if (texte[c] == 'E') {
+                carte_changer_case(carte, c, l, CASE_ENNEMI);
+            } else if (texte[c] == 'G') {
+                carte_changer_case(carte, c, l, CASE_GEMME);
+            } else if (texte[c] == 'D') {
+                carte_changer_case(carte, c, l, CASE_DRAPEAU);
+            } else if (texte[c] == '.') {
+                carte_changer_case(carte, c, l, CASE_VIDE);
+            } else {
+                carte_liberer(carte);
+                fclose(fichier);
+                return 0;
+            }
+        }
+    }
+
+    fclose(fichier);
+    return 1;
+}
+
+int carte_ennemis_valides(const Carte *carte)
+{
+    for (int l = 0; l < carte->hauteur; l++) {
+        for (int c = 0; c < carte->largeur; c++) {
+            if (carte->cases[l * carte->largeur + c] == CASE_ENNEMI) {
+                if (l < 1 || l >= carte->hauteur - 1) {
+                    return 0;
+                }
+
+                if (carte->cases[(l + 1) * carte->largeur + c] != CASE_SOLIDE
+                    || carte->cases[(l - 1) * carte->largeur + c] != CASE_VIDE) {
+                    return 0;
+                }
+            }
+        }
+    }
+
+    return 1;
+}
+
+int carte_a_drapeau(const Carte *carte)
+{
+    for (int i = 0; i < carte->largeur * carte->hauteur; i++) {
+        if (carte->cases[i] == CASE_DRAPEAU) {
+            return 1;
+        }
+    }
+    return 0;
 }
