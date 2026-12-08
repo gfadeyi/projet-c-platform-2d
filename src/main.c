@@ -65,6 +65,7 @@ int main(int argc, char *argv[]) {
     camera_initialiser(&camera, LARGEUR_FENETRE, HAUTEUR_FENETRE);
 
     joueur_initialiser(&joueur, 100.0f, 100.0f);
+    entity_charger_sprites();
     peupler_niveau(&entites, &carte);
     attaque_initialiser(&attaque);
 
@@ -122,6 +123,7 @@ int main(int argc, char *argv[]) {
     }
     
     entity_liberer_tout(&entites);
+    entity_liberer_sprites();
     carte_liberer(&carte);
     SDL_Quit();
     return EXIT_SUCCESS;
