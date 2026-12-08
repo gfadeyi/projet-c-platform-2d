@@ -235,11 +235,7 @@ int main(int argc, char *argv[])
                             etat_partie = PARTIE_EN_COURS;
                         }
                     } else if (etat_partie == PARTIE_EN_COURS) {
-                        if (ev.key.keysym.sym == SDLK_k) {
-                            joueur_changer_pv(&joueur, -1);
-                        } else if (ev.key.keysym.sym == SDLK_h) {
-                            joueur_changer_pv(&joueur, 1);
-                        } else if (ev.key.keysym.sym == SDLK_j) {
+                        if (ev.key.keysym.sym == SDLK_j) {
                             attaque_lancer(&attaque);
                         }
                     }
