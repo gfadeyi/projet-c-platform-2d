@@ -114,6 +114,8 @@ int main(int argc, char *argv[])
         SDL_Quit();
         return EXIT_FAILURE;
     }
+  
+    entity_charger_sprites();
 
     while (application) {
         ChoixMenu choix = menu_executer(ecran);
@@ -291,7 +293,8 @@ int main(int argc, char *argv[])
         entity_liberer_tout(&entites);
         carte_liberer(&carte);
     }
-
+  
+    entity_liberer_sprites();
     SDL_Quit();
     return EXIT_SUCCESS;
 }

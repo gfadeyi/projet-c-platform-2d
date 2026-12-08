@@ -1,4 +1,5 @@
 #include "entites.h"
+#include <stdio.h>
 #include <stdlib.h>
 
 #define VITESSE_PATROUILLE 90.0f
@@ -10,6 +11,39 @@
 #define PORTEE_ATTAQUE             60
 #define HAUTEUR_ATTAQUE            16
 #define DEGATS_ATTAQUE             1
+
+static SDL_Surface *sprite_ennemi_droite = NULL;
+static SDL_Surface *sprite_ennemi_gauche = NULL;
+
+static SDL_Surface *charger_sprite_bmp(const char *chemin)
+{
+    SDL_Surface *img = SDL_LoadBMP(chemin);
+    if (img == NULL) {
+        fprintf(stderr, "Erreur sprite (%s) : %s\n", chemin, SDL_GetError());
+        return NULL;
+    }
+    SDL_SetColorKey(img, SDL_SRCCOLORKEY | SDL_RLEACCEL,
+                    SDL_MapRGB(img->format, 255, 0, 255));
+    return img;
+}
+
+void entity_charger_sprites(void)
+{
+    sprite_ennemi_droite = charger_sprite_bmp("assets/ennemi_droite.bmp");
+    sprite_ennemi_gauche = charger_sprite_bmp("assets/ennemi_gauche.bmp");
+}
+
+void entity_liberer_sprites(void)
+{
+    if (sprite_ennemi_droite != NULL) {
+        SDL_FreeSurface(sprite_ennemi_droite);
+        sprite_ennemi_droite = NULL;
+    }
+    if (sprite_ennemi_gauche != NULL) {
+        SDL_FreeSurface(sprite_ennemi_gauche);
+        sprite_ennemi_gauche = NULL;
+    }
+}
 
 Entity *entity_creer(TypeEntite type, float x, float y, int largeur, int hauteur) {
     Entity *e = (Entity *)malloc(sizeof(Entity));
@@ -159,43 +193,17 @@ void entity_dessiner_tout(const Entity *tete, SDL_Surface *ecran, const Camera *
             rect.h = (Uint16)e->hauteur;
 
             if (e->type == ENT_ENNEMI) {
-                if (e->invincibilite > 0.0f) {
-                    couleur = SDL_MapRGB(ecran->format, 255, 255, 255);
+                SDL_Surface *sprite = (e->direction >= 0)
+                                      ? sprite_ennemi_droite
+                                      : sprite_ennemi_gauche;
+                if (e->invincibilite > 0.0f && ((int)(e->invincibilite * 20.0f) % 2 == 0)) {
+                } else if (sprite != NULL) {
+                    SDL_BlitSurface(sprite, NULL, ecran, &rect);
                 } else {
-                    couleur = SDL_MapRGB(ecran->format, 230, 60, 60);
-                }
-                SDL_FillRect(ecran, &rect, couleur);
-            } else if (e->type == ENT_OBJET) {
-                couleur = SDL_MapRGB(ecran->format, 255, 215, 0);
-                SDL_FillRect(ecran, &rect, couleur);
-            } else if (e->type == ENT_OBJECTIF) {
-                SDL_Rect mat;
-                Uint32 couleur_fanion = SDL_MapRGB(ecran->format, 40, 230, 140);
-                int hauteur_fanion = rect.h / 2;
-                int milieu = hauteur_fanion / 2;
-                int largeur_max = (rect.w > 6) ? (rect.w - 6) : 22;
-                int i;
-
-                mat.x = rect.x;
-                mat.y = rect.y;
-                mat.w = 6;
-                mat.h = rect.h;
-                SDL_FillRect(ecran, &mat, SDL_MapRGB(ecran->format, 240, 240, 240));
-
-                if (milieu > 0) {
-                    for (i = 0; i < hauteur_fanion; i++) {
-                        int distance_milieu = abs(i - milieu);
-                        int largeur_ligne = largeur_max * (milieu - distance_milieu) / milieu;
-
-                        if (largeur_ligne > 0) {
-                            SDL_Rect ligne;
-                            ligne.x = (Sint16)(rect.x + 6);
-                            ligne.y = (Sint16)(rect.y + i);
-                            ligne.w = (Uint16)largeur_ligne;
-                            ligne.h = 1;
-                            SDL_FillRect(ecran, &ligne, couleur_fanion);
-                        }
-                    }
+                    couleur = (e->invincibilite > 0.0f)
+                              ? SDL_MapRGB(ecran->format, 255, 255, 255)
+                              : SDL_MapRGB(ecran->format, 230, 60, 60);
+                    SDL_FillRect(ecran, &rect, couleur);
                 }
             }
         }
