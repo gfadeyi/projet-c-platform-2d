@@ -17,8 +17,9 @@ Fonctionnalités prévues dans le sujet, et leur état au rendu :
 | Objectif de fin (drapeau) et écrans de victoire / défaite | Fait |
 | Menu principal, choix du niveau et menu pause | Fait |
 | Éditeur de cartes, sauvegarde et chargement des niveaux (`maps/`) | Fait |
-| Sélection et personnalisation du personnage | À compléter |
-| Système de plugins | À compléter |
+| Sélection et personnalisation du personnage | Fait |
+| Système de plugins | Non Fait |
+| IA des ennemis | Non Fait |
 
 ## Contrôles
 
@@ -220,4 +221,26 @@ Réalisé :
 
 Réalisé :
 
-_À compléter par Calvin._
+### Calvin — outils et interface
+
+Réalisé :
+
+- **Format et gestion des niveaux (`carte.c`)** : création du format texte `.txt` dans le dossier `maps/` (`#` pour les blocs, `E` pour les ennemis, `G` pour les gemmes, `D` pour le drapeau, `.` pour le vide). Fonctions de sauvegarde, chargement, listage trié par ordre alphabétique (`dirent.h`), validation des noms de fichiers et vérification des règles avant lancement (présence d'un drapeau, ennemis bien posés sur un bloc solide avec du vide au-dessus).
+- **Niveaux prédéfinis** : ajout des niveaux `LEVEL 2` (45 × 19) et `LEVEL 3` (65 × 19) dans une fonction unique `carte_creer_niveau` afin d'éviter les doublons et de profiter du défilement de la caméra.
+- **Éditeur de cartes (`editeur.c`)** : éditeur en 40 × 19 cases avec placement à la souris (blocs, ennemis, gemmes, drapeau unique obligatoire), défilement horizontal aux flèches, remise à zéro de la grille et renommage (`R`).
+- **Menus et interface (`menu.c`)** : menu principal, sélection de niveau (niveaux prédéfinis protégés + cartes perso avec double confirmation avant suppression), saisie du nom de carte, écran de messages et menu pause (`Échap` / `P`). Pour éviter d'ajouter `SDL_ttf`, l'affichage du texte repose sur une petite police 5 × 7 pixels codée à la main avec des masques binaires.
+- **Notions du cours utilisées** : découpage en modules (`.h`/`.c`), structures et énumérations (`ChoixMenu`, `ChoixPause`), manipulation de fichiers (`fopen`, `fgets`, `fputc`), lecture de dossier (`opendir`/`readdir`), opérations binaires pour la police et gestion mémoire avec la carte dynamique (`malloc`/`free`).
+- **Difficulté rencontrée** : au départ, mon éditeur et mes sauvegardes utilisaient un tableau 2D fixe, alors que le moteur de Gaël utilisait un tableau 1D alloué dynamiquement (`int *cases`) de taille variable. J'ai dû adapter tout l'éditeur et le chargement pour utiliser la même structure `Carte`, puis ajouter le défilement horizontal quand on est passé à des cartes de 40 colonnes.
+- **Organisation Git** : développement sur ma propre branche (`feature/outils-interface`) avec des commits réguliers, puis fusion dans `main` après vérification avec le groupe.
+- **Bilan personnel** : ce projet m'a permis de mettre en pratique le C sur un vrai programme complet au lieu d'exercices et de mieux comprendre le travail en équipe avec Git. Le résultat le plus satisfaisant reste d'avoir réussi à coder un jeu en C ! Et de surtout voir nos propres niveaux tourner directement dans le jeu.
+
+
+
+## Difficultés et ajustements par rapport à la roadmap
+
+Quelques choix prévus dans la roadmap initiale ont été adaptés en cours de route :
+
+- **Passage de SDL 2 à SDL 1.2 (sans `SDL_ttf`)** : SDL 1.2 s'est révélée plus simple et plus rapide à installer et configurer pour tout le groupe (MSYS2). Cela nous a évité de perdre du temps et de nous concentrer sur le jeu.
+- **Système de plugins (`.so` / `dlopen`) et grille de collisions non réalisés** : par manque de temps avant la date limite, nous avons préféré sécuriser un jeu stable, complet et sans crash plutôt que de rajouter des fonctionnalités à moitié finies. Comme indiqué dans notre roadmap, les plugins étaient la partie la plus risquée et ont donc été laissés en bonus.
+- **IA simplifiée et pas de dash** : les ennemis gèrent la patrouille, la gravité et les dégâts au contact, ce qui suffisait pour rendre les niveaux jouables et cohérents avec l'éditeur.
+- **Rééquilibrage des tâches** : Calvin a repris les menus initialement prévus pour Farmata, et Farmata a repris le système de combat initialement prévu pour Gaël, afin de garder une charge équilibrée entre nous trois.

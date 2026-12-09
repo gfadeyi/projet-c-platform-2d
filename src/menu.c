@@ -214,7 +214,7 @@ int menu_choisir_carte(SDL_Surface *ecran, char nom[TAILLE_NOM_CARTE], int creat
 {
     char noms[MAX_CARTES][TAILLE_NOM_CARTE];
     int nombre = carte_lister(noms);
-    int nb_fixes = creation ? 1 : 3; /* 1 pour "NOUVELLE CARTE", 3 pour "LEVEL 1/2/3" */
+    int nb_fixes = creation ? 1 : 3;
     int total = nombre + nb_fixes;
     int selection = 0;
     int confirmation_suppr = 0;

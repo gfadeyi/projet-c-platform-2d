@@ -4,13 +4,15 @@
 #include <SDL.h>
 #include "carte.h"
 
-typedef enum {
+typedef enum
+{
     MENU_JOUER = 0,
     MENU_QUITTER = 1,
     MENU_EDITEUR = 2
 } ChoixMenu;
 
-typedef enum {
+typedef enum
+{
     PAUSE_REPRENDRE = 0,
     PAUSE_RECOMMENCER = 1,
     PAUSE_QUITTER = 2,

@@ -169,7 +169,6 @@ int editeur_executer(SDL_Surface *ecran, const char *nom_initial)
                     droite = ev.motion.state & SDL_BUTTON(SDL_BUTTON_RIGHT);
                 }
 
-                /* Clic sur les 7 boutons du haut */
                 if (ev.type == SDL_MOUSEBUTTONDOWN && gauche && y >= 10 && y < 52) {
                     for (int i = 0; i < 7; i++) {
                         if (x >= 11 + i * 112 && x < 117 + i * 112) {
@@ -195,7 +194,6 @@ int editeur_executer(SDL_Surface *ecran, const char *nom_initial)
                     }
                 }
 
-                /* Clic gauche (outil) ou droit (gomme) sur la grille */
                 if ((gauche || droite)
                     && x >= GRILLE_X && y >= GRILLE_Y
                     && x < GRILLE_X + COLONNES_VISIBLES * CASE_EDITEUR
@@ -213,7 +211,6 @@ int editeur_executer(SDL_Surface *ecran, const char *nom_initial)
                             || carte.cases[(l - 1) * carte.largeur + c] != CASE_VIDE)) {
                         strcpy(message, "ENNEMI : METS DU SOL DESSOUS ET DU VIDE AU-DESSUS");
                     } else if (carte.cases[pos] != valeur) {
-                        /* 1 seul drapeau max : on efface l'ancien s'il existe */
                         if (valeur == CASE_DRAPEAU) {
                             for (int i = 0; i < carte.largeur * carte.hauteur; i++) {
                                 if (carte.cases[i] == CASE_DRAPEAU) {
