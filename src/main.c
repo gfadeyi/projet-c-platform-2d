@@ -116,6 +116,7 @@ int main(int argc, char *argv[])
     }
   
     entity_charger_sprites();
+    joueur_charger_sprites();
 
     while (application) {
         ChoixMenu choix = menu_executer(ecran);
@@ -138,6 +139,14 @@ int main(int argc, char *argv[])
             if (editeur_executer(ecran, nom)) {
                 application = 0;
             }
+            continue;
+        }
+
+        int skin_perso = menu_choisir_perso(ecran);
+        if (skin_perso == -2) {
+            break;
+        }
+        if (skin_perso == -1) {
             continue;
         }
 
@@ -191,6 +200,7 @@ int main(int argc, char *argv[])
             }
             continue;
         }
+        joueur.skin = skin_perso;
 
         camera_initialiser(&camera, LARGEUR_FENETRE, HAUTEUR_FENETRE);
 
@@ -225,6 +235,7 @@ int main(int argc, char *argv[])
                                     }
                                 } else {
                                     etat_partie = PARTIE_EN_COURS;
+                                    joueur.skin = skin_perso;
                                 }
                             }
                             precedent = SDL_GetTicks();
@@ -237,6 +248,7 @@ int main(int argc, char *argv[])
                             }
                         } else {
                             etat_partie = PARTIE_EN_COURS;
+                            joueur.skin = skin_perso;
                         }
                     } else if (etat_partie == PARTIE_EN_COURS) {
                         if (ev.key.keysym.sym == SDLK_j) {
@@ -261,7 +273,7 @@ int main(int argc, char *argv[])
                 joueur_lire_clavier(&joueur, SDL_GetKeyState(NULL));
                 joueur_mettre_a_jour(&joueur, &carte, dt);
                 attaque_mettre_a_jour(&attaque, &joueur, entites, dt);
-                entity_mettre_a_jour(entites, &joueur, dt);
+                entity_mettre_a_jour(entites, &joueur, &carte, dt);
 
                 if (joueur.y >= carte_hauteur_pixels(&carte)) {
                     joueur_changer_pv(&joueur, -joueur.pv);
@@ -293,7 +305,7 @@ int main(int argc, char *argv[])
         entity_liberer_tout(&entites);
         carte_liberer(&carte);
     }
-  
+    joueur_liberer_sprites();
     entity_liberer_sprites();
     SDL_Quit();
     return EXIT_SUCCESS;

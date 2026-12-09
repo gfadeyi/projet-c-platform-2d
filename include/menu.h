@@ -24,5 +24,6 @@ void menu_bouton(SDL_Surface *ecran, SDL_Rect bouton, const char *texte, int act
 int menu_message(SDL_Surface *ecran, const char *message);
 int menu_choisir_carte(SDL_Surface *ecran, char nom[TAILLE_NOM_CARTE], int creation);
 int menu_saisir_nom(SDL_Surface *ecran, char nom[TAILLE_NOM_CARTE]);
+int menu_choisir_perso(SDL_Surface *ecran);
 
 #endif

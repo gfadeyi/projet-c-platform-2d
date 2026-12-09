@@ -17,6 +17,51 @@
 
 #define DUREE_CLIGNOTEMENT 0.1f
 
+static SDL_Surface *sprites_droite[3] = {NULL, NULL, NULL};
+static SDL_Surface *sprites_gauche[3] = {NULL, NULL, NULL};
+
+static SDL_Surface *charger_sprite_joueur(const char *chemin)
+{
+    SDL_Surface *img = SDL_LoadBMP(chemin);
+    if (img != NULL) {
+        SDL_SetColorKey(img, SDL_SRCCOLORKEY | SDL_RLEACCEL,
+                        SDL_MapRGB(img->format, 255, 0, 255));
+    }
+    return img;
+}
+
+void joueur_charger_sprites(void)
+{
+    sprites_droite[0] = charger_sprite_joueur("assets/perso1_droite.bmp");
+    sprites_gauche[0] = charger_sprite_joueur("assets/perso1_gauche.bmp");
+    sprites_droite[1] = charger_sprite_joueur("assets/perso2_droite.bmp");
+    sprites_gauche[1] = charger_sprite_joueur("assets/perso2_gauche.bmp");
+    sprites_droite[2] = charger_sprite_joueur("assets/perso3_droite.bmp");
+    sprites_gauche[2] = charger_sprite_joueur("assets/perso3_gauche.bmp");
+}
+
+void joueur_liberer_sprites(void)
+{
+    for (int i = 0; i < 3; i++) {
+        if (sprites_droite[i] != NULL) {
+            SDL_FreeSurface(sprites_droite[i]);
+            sprites_droite[i] = NULL;
+        }
+        if (sprites_gauche[i] != NULL) {
+            SDL_FreeSurface(sprites_gauche[i]);
+            sprites_gauche[i] = NULL;
+        }
+    }
+}
+
+SDL_Surface *joueur_obtenir_apercu(int skin)
+{
+    if (skin < 0 || skin >= 3) {
+        return NULL;
+    }
+    return sprites_droite[skin];
+}
+
 static int joueur_trouver_depart(const Carte *carte, float *x, float *y)
 {
     for (int i = 0; i < carte->largeur; i++) {
@@ -55,6 +100,7 @@ int joueur_initialiser(Joueur *joueur, const Carte *carte)
     joueur->au_sol = 1;
     joueur->etat = ETAT_IMMOBILE;
     joueur->direction = 1;
+    joueur->skin = 0;
     joueur->pv_max = PV_MAX_JOUEUR;
     joueur->pv = PV_MAX_JOUEUR;
     joueur->invincibilite = 0.0f;
@@ -190,6 +236,10 @@ void joueur_dessiner(const Joueur *joueur, SDL_Surface *ecran, const Camera *cam
 {
     SDL_Rect rectangle;
     SDL_Rect oeil;
+    int index = (joueur->skin >= 0 && joueur->skin < 3) ? joueur->skin : 0;
+    SDL_Surface *sprite = (joueur->direction == 1)
+                          ? sprites_droite[index]
+                          : sprites_gauche[index];
 
     if (joueur->invincibilite > 0.0f
         && (int)(joueur->invincibilite / DUREE_CLIGNOTEMENT) % 2 == 1) {
@@ -200,6 +250,11 @@ void joueur_dessiner(const Joueur *joueur, SDL_Surface *ecran, const Camera *cam
     rectangle.y = (Sint16)(joueur->y - camera->y);
     rectangle.w = (Uint16)joueur->largeur;
     rectangle.h = (Uint16)joueur->hauteur;
+
+    if (sprite != NULL) {
+        SDL_BlitSurface(sprite, NULL, ecran, &rectangle);
+        return;
+    }
 
     SDL_FillRect(ecran, &rectangle, SDL_MapRGB(ecran->format, 255, 255, 255));
 

@@ -1,9 +1,9 @@
 #include "menu.h"
+#include "joueur.h"
 
 #include <stdio.h>
 #include <string.h>
 
-/* Police 5x7 pixels pour afficher du texte en SDL 1.2 sans SDL_ttf */
 static const char ALPHABET[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_: .";
 
 static const unsigned char LETTRES[][7] = {
@@ -377,4 +377,56 @@ int menu_saisir_nom(SDL_Surface *ecran, char nom[TAILLE_NOM_CARTE])
 
     SDL_EnableUNICODE(ancien_unicode);
     return resultat;
+}
+
+int menu_choisir_perso(SDL_Surface *ecran)
+{
+    int selection = 0;
+    SDL_Event ev;
+    const char *noms[] = {"PERSO 1", "PERSO 2", "PERSO 3"};
+
+    while (1) {
+        while (SDL_PollEvent(&ev)) {
+            if (ev.type == SDL_QUIT) {
+                return -2;
+            }
+            if (ev.type == SDL_KEYDOWN) {
+                SDLKey touche = ev.key.keysym.sym;
+                if (touche == SDLK_ESCAPE) {
+                    return -1;
+                } else if (touche == SDLK_LEFT || touche == SDLK_UP) {
+                    selection = (selection + 2) % 3;
+                } else if (touche == SDLK_RIGHT || touche == SDLK_DOWN) {
+                    selection = (selection + 1) % 3;
+                } else if (touche == SDLK_RETURN) {
+                    return selection;
+                }
+            }
+        }
+
+        fond(ecran);
+        texte_centre(ecran, "CHOISIR UN PERSONNAGE", 80, 3);
+
+        for (int i = 0; i < 3; i++) {
+            int x_carte = 110 + i * 200;
+            SDL_Surface *apercu = joueur_obtenir_apercu(i);
+
+            if (apercu != NULL) {
+                SDL_Rect pos_sprite = {
+                    (Sint16)(x_carte + (180 - apercu->w) / 2),
+                    220,
+                    0,
+                    0
+                };
+                SDL_BlitSurface(apercu, NULL, ecran, &pos_sprite);
+            }
+
+            SDL_Rect bouton = {(Sint16)x_carte, 300, 180, 55};
+            menu_bouton(ecran, bouton, noms[i], selection == i);
+        }
+
+        texte_centre(ecran, "FLECHES : CHOISIR - ENTREE : JOUER - ECHAP : RETOUR", 500, 2);
+        SDL_Flip(ecran);
+        SDL_Delay(16);
+    }
 }

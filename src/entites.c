@@ -1,4 +1,5 @@
 #include "entites.h"
+#include "config.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -14,6 +15,8 @@
 
 static SDL_Surface *sprite_ennemi_droite = NULL;
 static SDL_Surface *sprite_ennemi_gauche = NULL;
+static SDL_Surface *sprite_attaque_droite = NULL;
+static SDL_Surface *sprite_attaque_gauche = NULL;
 
 static SDL_Surface *charger_sprite_bmp(const char *chemin)
 {
@@ -31,6 +34,8 @@ void entity_charger_sprites(void)
 {
     sprite_ennemi_droite = charger_sprite_bmp("assets/ennemi_droite.bmp");
     sprite_ennemi_gauche = charger_sprite_bmp("assets/ennemi_gauche.bmp");
+    sprite_attaque_droite = charger_sprite_bmp("assets/attaque_droite.bmp");
+    sprite_attaque_gauche = charger_sprite_bmp("assets/attaque_gauche.bmp");
 }
 
 void entity_liberer_sprites(void)
@@ -42,6 +47,14 @@ void entity_liberer_sprites(void)
     if (sprite_ennemi_gauche != NULL) {
         SDL_FreeSurface(sprite_ennemi_gauche);
         sprite_ennemi_gauche = NULL;
+    }
+    if (sprite_attaque_droite != NULL) {
+        SDL_FreeSurface(sprite_attaque_droite);
+        sprite_attaque_droite = NULL;
+    }
+    if (sprite_attaque_gauche != NULL) {
+        SDL_FreeSurface(sprite_attaque_gauche);
+        sprite_attaque_gauche = NULL;
     }
 }
 
@@ -132,7 +145,7 @@ void entity_infliger_degats_joueur(Joueur *joueur, int degats) {
     joueur->invincibilite = DUREE_INVINCIBILITE;
 }
 
-void entity_mettre_a_jour(Entity *tete, Joueur *joueur, float dt) {
+void entity_mettre_a_jour(Entity *tete, Joueur *joueur, const Carte *carte, float dt) {
     Entity *e = tete;
 
     if (joueur != NULL && joueur->invincibilite > 0.0f) {
@@ -152,16 +165,40 @@ void entity_mettre_a_jour(Entity *tete, Joueur *joueur, float dt) {
             }
 
             if (e->type == ENT_ENNEMI) {
-                e->x += e->vx * dt;
-                if (e->x <= e->patrouille_min_x) {
-                    e->x = e->patrouille_min_x;
-                    e->vx = VITESSE_PATROUILLE;
-                    e->direction = 1;
-                } else if (e->x >= e->patrouille_max_x) {
-                    e->x = e->patrouille_max_x;
-                    e->vx = -VITESSE_PATROUILLE;
-                    e->direction = -1;
+                float prochain_x = e->x + e->vx * dt;
+                int demi_tour = 0;
+
+                if (prochain_x <= e->patrouille_min_x) {
+                    prochain_x = e->patrouille_min_x;
+                    demi_tour = 1;
+                } else if (prochain_x >= e->patrouille_max_x) {
+                    prochain_x = e->patrouille_max_x;
+                    demi_tour = 1;
                 }
+
+                if (carte != NULL) {
+                    float avant_x = (e->vx > 0.0f)
+                                    ? (prochain_x + (float)e->largeur - 0.01f)
+                                    : prochain_x;
+                    int col_avant = (avant_x < 0.0f) ? -1 : (int)(avant_x / TAILLE_TUILE);
+                    int rangee_haut  = (int)((e->y + 1.0f) / TAILLE_TUILE);
+                    int rangee_bas   = (int)((e->y + (float)e->hauteur - 1.0f) / TAILLE_TUILE);
+                    int rangee_pieds = (int)((e->y + (float)e->hauteur + 1.0f) / TAILLE_TUILE);
+
+                    if (!carte_case_solide(carte, col_avant, rangee_pieds)
+                        || carte_case_solide(carte, col_avant, rangee_haut)
+                        || carte_case_solide(carte, col_avant, rangee_bas)) {
+                        demi_tour = 1;
+                    }
+                }
+
+                if (demi_tour) {
+                    e->vx = -e->vx;
+                    e->direction = (e->vx >= 0.0f) ? 1 : -1;
+                } else {
+                    e->x = prochain_x;
+                }
+
                 if (collision_avec_joueur(e, joueur)) {
                     entity_infliger_degats_joueur(joueur, 1);
                 }
@@ -362,12 +399,25 @@ void attaque_mettre_a_jour(AttaqueJoueur *attaque, const Joueur *joueur, Entity 
 
 void attaque_dessiner(const AttaqueJoueur *attaque, SDL_Surface *ecran, const Camera *camera) {
     SDL_Rect rect;
+    SDL_Surface *sprite;
+    float progression;
+    int decalage_x;
 
     if (attaque == NULL || !attaque->active) {
         return;
     }
+
+    progression = 1.0f - (attaque->temps_restant / DUREE_ATTAQUE);
+    decalage_x = (int)(-8.0f + progression * 14.0f) * attaque->direction;
+
     rect = attaque->zone_coup;
-    rect.x = (Sint16)(attaque->zone_coup.x - camera->x);
+    rect.x = (Sint16)(attaque->zone_coup.x - camera->x + decalage_x);
     rect.y = (Sint16)(attaque->zone_coup.y - camera->y);
-    SDL_FillRect(ecran, &rect, SDL_MapRGB(ecran->format, 80, 240, 255));
+
+    sprite = (attaque->direction >= 0) ? sprite_attaque_droite : sprite_attaque_gauche;
+    if (sprite != NULL) {
+        SDL_BlitSurface(sprite, NULL, ecran, &rect);
+    } else {
+        SDL_FillRect(ecran, &rect, SDL_MapRGB(ecran->format, 80, 240, 255));
+    }
 }
