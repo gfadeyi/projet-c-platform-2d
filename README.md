@@ -185,7 +185,13 @@ Réalisé :
 
 ### Farmata — entités et combat
 
-_À compléter par Farmata._
+- Liste chaînée d'entités : gestion dynamique des ennemis, des objets et de l'objectif alloués avec `malloc` et libérés en fin de partie.
+- Ennemis : déplacement en patrouille avec détection du vide et des murs sur la carte pour faire demi-tour sans tomber des plateformes.
+- Système de combat (touche `J`) : zone d'attaque directionnelle avec durée active, délai de recharge, points de vie des ennemis et invincibilité temporaire après un coup (joueur et ennemis).
+- Objets et fin de partie : ramassage de potions de soin pour récupérer des points de vie, validation du niveau au contact du drapeau et affichage des écrans de victoire et de défaite.
+- Sprites et rendu : création des visuels pixel art (BMP 24 bits avec transparence) pour les 3 personnages jouables, les ennemis, le croissant tranchant et la potion, ainsi que le tracé du drapeau triangulaire.
+- Sélection du personnage : ajout d'un écran dans le menu permettant de prévisualiser et choisir l'apparence du héros avant de lancer la partie (conservée lors des redémarrages).
+- Intégration : chargement et libération des surfaces SDL, raccordement des entités et du combat dans la boucle principale, et fusion des branches dans `main`.
 
 ### Calvin — outils et interface
 
