@@ -114,7 +114,7 @@ int main(int argc, char *argv[])
         SDL_Quit();
         return EXIT_FAILURE;
     }
-  
+
     entity_charger_sprites();
     joueur_charger_sprites();
 
@@ -156,11 +156,17 @@ int main(int argc, char *argv[])
         AttaqueJoueur attaque;
         Entity *entites = NULL;
         EtatPartie etat_partie = PARTIE_EN_COURS;
-        int est_level_1 = (strcmp(nom, "LEVEL 1") == 0);
 
-        if (est_level_1) {
-            if (!carte_creer_niveau_test(&carte)) {
-                if (menu_message(ecran, "ERREUR CREATION LEVEL 1") == -1) {
+        int num_niveau = 0;
+        if (strcmp(nom, "LEVEL 1") == 0) num_niveau = 1;
+        else if (strcmp(nom, "LEVEL 2") == 0) num_niveau = 2;
+        else if (strcmp(nom, "LEVEL 3") == 0) num_niveau = 3;
+
+        int est_level_1 = (num_niveau == 1);
+
+        if (num_niveau > 0) {
+            if (!carte_creer_niveau(&carte, num_niveau)) {
+                if (menu_message(ecran, "ERREUR CREATION NIVEAU") == -1) {
                     application = 0;
                 }
                 continue;
@@ -305,6 +311,7 @@ int main(int argc, char *argv[])
         entity_liberer_tout(&entites);
         carte_liberer(&carte);
     }
+
     joueur_liberer_sprites();
     entity_liberer_sprites();
     SDL_Quit();

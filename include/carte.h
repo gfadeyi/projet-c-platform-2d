@@ -20,6 +20,7 @@ typedef struct {
 int carte_creer(Carte *carte, int largeur, int hauteur);
 void carte_liberer(Carte *carte);
 void carte_changer_case(Carte *carte, int colonne, int rangee, int valeur);
+int carte_creer_niveau(Carte *carte, int numero);
 int carte_creer_niveau_test(Carte *carte);
 int carte_case_solide(const Carte *carte, int colonne, int rangee);
 int carte_rectangle_touche_solide(const Carte *carte, float x, float y, int largeur, int hauteur);

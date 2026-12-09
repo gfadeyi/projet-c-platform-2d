@@ -214,7 +214,8 @@ int menu_choisir_carte(SDL_Surface *ecran, char nom[TAILLE_NOM_CARTE], int creat
 {
     char noms[MAX_CARTES][TAILLE_NOM_CARTE];
     int nombre = carte_lister(noms);
-    int total = nombre + 1; /* +1 pour "NOUVELLE CARTE" (editeur) ou "LEVEL 1" (jouer) */
+    int nb_fixes = creation ? 1 : 3; /* 1 pour "NOUVELLE CARTE", 3 pour "LEVEL 1/2/3" */
+    int total = nombre + nb_fixes;
     int selection = 0;
     int confirmation_suppr = 0;
     SDL_Event ev;
@@ -235,15 +236,15 @@ int menu_choisir_carte(SDL_Surface *ecran, char nom[TAILLE_NOM_CARTE], int creat
                 } else if (touche == SDLK_DOWN) {
                     selection = (selection + 1) % total;
                     confirmation_suppr = 0;
-                } else if ((touche == SDLK_DELETE || touche == SDLK_BACKSPACE) && selection > 0) {
+                } else if ((touche == SDLK_DELETE || touche == SDLK_BACKSPACE) && selection >= nb_fixes) {
                     if (!confirmation_suppr) {
                         confirmation_suppr = 1;
                     } else {
                         char chemin[TAILLE_CHEMIN];
-                        if (carte_chemin(noms[selection - 1], chemin)) {
+                        if (carte_chemin(noms[selection - nb_fixes], chemin)) {
                             remove(chemin);
                             nombre = carte_lister(noms);
-                            total = nombre + 1;
+                            total = nombre + nb_fixes;
                             if (selection >= total) {
                                 selection = total - 1;
                             }
@@ -251,14 +252,14 @@ int menu_choisir_carte(SDL_Surface *ecran, char nom[TAILLE_NOM_CARTE], int creat
                         confirmation_suppr = 0;
                     }
                 } else if (touche == SDLK_RETURN) {
-                    if (selection == 0) {
+                    if (selection < nb_fixes) {
                         if (creation) {
                             nom[0] = '\0';
                         } else {
-                            strcpy(nom, "LEVEL 1");
+                            sprintf(nom, "LEVEL %d", selection + 1);
                         }
                     } else {
-                        strcpy(nom, noms[selection - 1]);
+                        strcpy(nom, noms[selection - nb_fixes]);
                     }
                     return 1;
                 }
@@ -280,10 +281,14 @@ int menu_choisir_carte(SDL_Surface *ecran, char nom[TAILLE_NOM_CARTE], int creat
 
         for (int i = debut; i < total && i < debut + 8; i++) {
             char libelle[64];
-            if (i == 0) {
-                strcpy(libelle, creation ? "NOUVELLE CARTE" : "PREDEFINI : LEVEL 1");
+            if (i < nb_fixes) {
+                if (creation) {
+                    strcpy(libelle, "NOUVELLE CARTE");
+                } else {
+                    snprintf(libelle, sizeof(libelle), "PREDEFINI : LEVEL %d", i + 1);
+                }
             } else {
-                snprintf(libelle, sizeof(libelle), "PERSO : %s", noms[i - 1]);
+                snprintf(libelle, sizeof(libelle), "PERSO : %s", noms[i - nb_fixes]);
             }
 
             SDL_Rect bouton = {40, (Sint16)(135 + (i - debut) * 48), 720, 40};

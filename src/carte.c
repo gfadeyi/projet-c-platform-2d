@@ -60,24 +60,90 @@ static void poser_ligne_de_blocs(Carte *carte, int rangee, int colonne_debut, in
     }
 }
 
-int carte_creer_niveau_test(Carte *carte)
+int carte_creer_niveau(Carte *carte, int numero)
 {
-    if (!carte_creer(carte, TEST_LARGEUR, TEST_HAUTEUR)) {
-        return 0;
+    if (numero == 1) {
+        /* --- LEVEL 1 (Gael) --- */
+        if (!carte_creer(carte, TEST_LARGEUR, TEST_HAUTEUR)) {
+            return 0;
+        }
+        poser_ligne_de_blocs(carte, 16, 0, 17);
+        poser_ligne_de_blocs(carte, 17, 0, 17);
+        poser_ligne_de_blocs(carte, 16, 21, TEST_LARGEUR - 1);
+        poser_ligne_de_blocs(carte, 17, 21, TEST_LARGEUR - 1);
+        poser_ligne_de_blocs(carte, 12, 3, 6);
+        poser_ligne_de_blocs(carte, 9, 9, 12);
+        poser_ligne_de_blocs(carte, 11, 14, 16);
+        poser_ligne_de_blocs(carte, 15, 23, 24);
+        return 1;
+
+    } else if (numero == 2) {
+        /* --- LEVEL 2 --- */
+        if (!carte_creer(carte, 45, 19)) {
+            return 0;
+        }
+        poser_ligne_de_blocs(carte, 17, 0, 10);
+        poser_ligne_de_blocs(carte, 18, 0, 10);
+
+        poser_ligne_de_blocs(carte, 17, 14, 24);
+        poser_ligne_de_blocs(carte, 18, 14, 24);
+        poser_ligne_de_blocs(carte, 13, 17, 20);
+        carte_changer_case(carte, 19, 16, CASE_ENNEMI);
+        carte_changer_case(carte, 18, 12, CASE_GEMME);
+
+        poser_ligne_de_blocs(carte, 15, 28, 30);
+        poser_ligne_de_blocs(carte, 13, 32, 34);
+
+        poser_ligne_de_blocs(carte, 16, 36, 44);
+        poser_ligne_de_blocs(carte, 17, 36, 44);
+        poser_ligne_de_blocs(carte, 18, 36, 44);
+        carte_changer_case(carte, 39, 15, CASE_ENNEMI);
+        carte_changer_case(carte, 42, 15, CASE_DRAPEAU);
+        return 1;
+
+    } else if (numero == 3) {
+        /* --- LEVEL 3 --- */
+        if (!carte_creer(carte, 65, 19)) {
+            return 0;
+        }
+        poser_ligne_de_blocs(carte, 17, 0, 7);
+        poser_ligne_de_blocs(carte, 18, 0, 7);
+
+        poser_ligne_de_blocs(carte, 16, 10, 12);
+        poser_ligne_de_blocs(carte, 14, 15, 17);
+        carte_changer_case(carte, 16, 12, CASE_GEMME);
+
+        poser_ligne_de_blocs(carte, 14, 20, 24);
+        carte_changer_case(carte, 22, 13, CASE_ENNEMI);
+
+        poser_ligne_de_blocs(carte, 17, 27, 37);
+        poser_ligne_de_blocs(carte, 18, 27, 37);
+        carte_changer_case(carte, 30, 16, CASE_ENNEMI);
+        carte_changer_case(carte, 35, 16, CASE_ENNEMI);
+
+        poser_ligne_de_blocs(carte, 13, 31, 34);
+        carte_changer_case(carte, 32, 12, CASE_GEMME);
+
+        poser_ligne_de_blocs(carte, 15, 40, 42);
+        poser_ligne_de_blocs(carte, 12, 45, 47);
+        poser_ligne_de_blocs(carte, 10, 50, 52);
+
+        poser_ligne_de_blocs(carte, 14, 55, 64);
+        poser_ligne_de_blocs(carte, 15, 55, 64);
+        poser_ligne_de_blocs(carte, 16, 55, 64);
+        poser_ligne_de_blocs(carte, 17, 55, 64);
+        poser_ligne_de_blocs(carte, 18, 55, 64);
+        carte_changer_case(carte, 58, 13, CASE_ENNEMI);
+        carte_changer_case(carte, 62, 13, CASE_DRAPEAU);
+        return 1;
     }
 
-    poser_ligne_de_blocs(carte, 16, 0, 17);
-    poser_ligne_de_blocs(carte, 17, 0, 17);
-    poser_ligne_de_blocs(carte, 16, 21, TEST_LARGEUR - 1);
-    poser_ligne_de_blocs(carte, 17, 21, TEST_LARGEUR - 1);
+    return 0;
+}
 
-    poser_ligne_de_blocs(carte, 12, 3, 6);
-    poser_ligne_de_blocs(carte, 9, 9, 12);
-    poser_ligne_de_blocs(carte, 11, 14, 16);
-
-    poser_ligne_de_blocs(carte, 15, 23, 24);
-
-    return 1;
+int carte_creer_niveau_test(Carte *carte)
+{
+    return carte_creer_niveau(carte, 1);
 }
 
 static int lire_case(const Carte *carte, int colonne, int rangee)
