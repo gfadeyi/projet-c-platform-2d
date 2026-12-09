@@ -17,8 +17,8 @@ Fonctionnalités prévues dans le sujet, et leur état au rendu :
 | Objectif de fin (drapeau) et écrans de victoire / défaite | Fait |
 | Menu principal, choix du niveau et menu pause | Fait |
 | Éditeur de cartes, sauvegarde et chargement des niveaux (`maps/`) | Fait |
-| Sélection et personnalisation du personnage | Fait |
-| Système de plugins | Non Fait |
+| Sélection du personnage (3 personnages, sprites BMP) | Fait |
+| Système de plugins | Non réalisé |
 | IA des ennemis | Non Fait |
 
 ## Contrôles
@@ -30,7 +30,7 @@ Fonctionnalités prévues dans le sujet, et leur état au rendu :
 | J | Attaquer |
 | Échap ou P | Pause |
 | R | Recommencer le niveau |
-| Flèches haut / bas puis Entrée | Choisir dans le menu |
+| Flèches haut / bas puis Entrée | Choisir dans les menus (mode de jeu, niveau, personnage) |
 
 ## Répartition des tâches
 
@@ -48,13 +48,23 @@ Notes :
 - Les structures partagées (`Entity`, `Joueur`, `Carte`) et les fonctions appelées entre modules sont définies en commun.
 - La répartition est revue chaque semaine et ajustée si une tâche s'avère plus longue que prévu.
 
-## Échéances
+## Organisation du groupe et planning
 
-| Étape | Date |
+On s'est réparti le travail en trois parties : le moteur pour Gaël, les entités et le combat pour Farmata, les outils et l'interface pour Calvin. L'idée était que chacun ait quelque chose à montrer en démo et du code à lui à expliquer. Gaël a créé le dépôt, donc c'est aussi lui qui fusionnait les branches dans `main`.
+
+| Date | Étape |
 | --- | --- |
-| Prototype | mercredi 18/11/2026, 23h59 |
-| Rendu final | mercredi 09/12/2026, 23h59 |
-| Soutenance (15 min, 5 min chacun) | 10/12/2026 |
+| 07/10/2026 | Constitution du groupe |
+| 14/10/2026 | Choix et validation du sujet |
+| 21/10/2026 | Roadmap : fonctionnalités, répartition, planning |
+| 13/11/2026 | Création du dépôt GitHub, README, Makefile et configuration VS Code |
+| 18/11/2026 | Prototype (fenêtre, boucle de jeu, joueur, barre de vie, premiers ennemis, menu). On a revu la répartition, qui n'était pas équilibrée (tableau plus haut) |
+| 01/12/2026 | Carte en cases, collisions, caméra et états du joueur |
+| 02 – 07/12/2026 | Attaque du joueur, objectif de fin et écrans de victoire / défaite, éditeur de cartes, sauvegarde et chargement des niveaux |
+| 08 – 09/12/2026 | Menu pause, point de départ automatique, sprites, sélection du personnage, patrouille améliorée ; rendu final |
+| 10/12/2026 | Soutenance (15 min, 5 min chacun) |
+
+Chacun travaillait sur sa branche et on fusionnait dans `main` avec des pull requests. On se tenait au courant entre nous pour ajuster quand quelqu'un prenait du retard.
 
 ## Installation
 
@@ -136,7 +146,44 @@ Chaque module a un en-tête dans `include/` et son code dans `src/`.
 | `menu.c` | Menu principal, choix du niveau, menu pause, messages | Calvin |
 | `editeur.c` | Éditeur de cartes | Calvin |
 
+Les autres dossiers :
+
+| Dossier | Contenu |
+| --- | --- |
+| `assets/` | Sprites BMP des personnages, des ennemis et de l'attaque |
+| `maps/` | Niveaux créés avec l'éditeur, au format texte |
+| `build/` | Fichiers objets générés par `make` (non versionnés) |
+
 Une image du jeu, dans l'ordre : lire le clavier, mettre à jour le joueur (physique et collisions), l'attaque et les entités, placer la caméra, puis tout dessiner et afficher.
+
+## Choix techniques
+
+On a découpé le code en modules, avec un `.h` et un `.c` pour chaque partie du jeu (joueur, carte, caméra, entités, menus, éditeur, barre de vie). Comme ça chacun travaille dans ses propres fichiers, on a moins de conflits sur Git, et les `.h` servent à savoir quelles fonctions on peut appeler chez les autres.
+
+Ce qu'on a utilisé du cours :
+
+- des structures (`Joueur`, `Carte`, `Camera`, `Entity`) et des `enum` pour les états du joueur, de la partie et les choix dans les menus
+- `malloc` et `free` pour la grille du niveau, et une liste chaînée pour les ennemis et les objets
+- des pointeurs pour passer les structures aux fonctions, avec `const` quand la fonction ne fait que lire
+- des fonctions `static` pour ce qui ne sert qu'à l'intérieur d'un fichier
+- la lecture et l'écriture de fichiers texte pour les niveaux
+- SDL 1.2 pour la fenêtre, le clavier, le dessin, les images BMP et le temps
+- un Makefile qui compile chaque fichier séparément
+
+## Difficultés
+
+- Au début, la répartition n'était pas équitable : le moteur avait beaucoup plus de travail que le reste. On l'a refaite après le prototype en donnant des points de difficulté à chaque tâche.
+- On modifiait tous `main.c`, donc on a eu des conflits Git. On les a réglés en récupérant `main` souvent dans nos branches.
+- Le joueur pouvait passer à travers un bloc quand il tombait vite. On a réglé ça en découpant le déplacement en petits pas.
+- Installer SDL 1.2 sous Windows n'était pas simple. On est passés par MSYS2 et on a mis les réglages VS Code dans le dépôt pour que tout le monde compile pareil.
+
+## Continuer le projet
+
+- Pour ajouter un niveau : ouvrir l'éditeur depuis le menu, placer les blocs, les ennemis, les gemmes et un drapeau, puis sauvegarder. Le niveau est enregistré dans `maps/` et apparaît dans la liste.
+- Les réglages de la physique du joueur (vitesse, saut, gravité) sont en haut de `src/joueur.c`.
+- La taille des cases et de la fenêtre est dans `include/config.h`.
+- Pour ajouter un personnage : mettre ses deux sprites `assets/persoN_droite.bmp` et `assets/persoN_gauche.bmp`, puis augmenter le nombre de personnages dans `src/joueur.c`.
+- On n'a pas eu le temps de faire les plugins (`.so` / `.dll`). Ce serait la suite logique pour ajouter des ennemis ou des objets sans recompiler.
 
 ## Travailler à trois
 
@@ -169,22 +216,33 @@ git push -u origin feature/ma-fonctionnalite
 
 L'historique Git du dépôt permet de vérifier le travail de chaque membre (`git log --author=<nom>`).
 
-### Gaël — moteur et joueur
+### Gaël : moteur et joueur
 
-Réalisé :
+Ce que j'ai fait :
 
-- Squelette du jeu : fenêtre SDL, boucle de jeu, Makefile, configuration VS Code et README.
-- Pas de temps `dt` : les déplacements dépendent du temps écoulé et non du nombre d'images ; `dt` est plafonné à 0,05 s pour éviter un saut énorme après un ralentissement.
-- Joueur : course, saut (petit ou grand selon la durée d'appui), gravité, états (immobile, course, saut, chute) et direction.
-- Niveau en cases de 32 × 32 pixels, stocké dans un tableau alloué avec `malloc` et libéré à la fin.
-- Collisions : le déplacement est appliqué axe par axe (horizontal puis vertical) ; si le joueur entre dans un bloc, il est recollé contre son bord. On sait ainsi s'il touche un mur, le sol ou le plafond. Le déplacement est découpé en petits pas de 16 pixels au maximum pour ne jamais traverser un bloc.
-- Chute dans un trou : perte d'un point de vie et retour au point de départ.
-- Le joueur démarre et réapparaît sur un bloc. Le bord supérieur du niveau bloque sa montée.
-- Caméra centrée sur le joueur et bloquée aux bords du niveau.
-- Barre de vie dont la couleur change selon les points de vie restants.
-- Intégration : fusion des branches de chacun dans `main` et résolution des conflits.
+- Le squelette du jeu : la fenêtre SDL, la boucle de jeu, le Makefile, la config VS Code et le README.
+- Le `dt` : les déplacements dépendent du temps qui passe et pas du nombre d'images, donc le jeu va à la même vitesse sur tous les PC. Je le limite à 0,05 s pour que le joueur ne fasse pas un bond énorme si le jeu rame.
+- Le joueur : courir, sauter (petit saut si on appuie court, grand saut si on reste appuyé), la gravité, les états (immobile, course, saut, chute) et le côté où il regarde.
+- La carte en cases de 32 × 32 pixels, rangée dans un tableau fait avec `malloc` et libéré à la fin.
+- Les collisions avec les blocs : le joueur ne traverse pas les murs, se pose sur les plateformes et se cogne au plafond.
+- Quand on tombe dans un trou, on perd 1 PV et on revient au départ.
+- Le joueur trouve tout seul où apparaître sur la carte, et il ne peut pas sortir par le haut du niveau.
+- La caméra qui suit le joueur sans montrer l'extérieur du niveau.
+- La barre de vie, qui passe du vert à l'orange puis au rouge.
+- La fusion des branches de tout le monde dans `main`, et les conflits à régler.
 
-### Farmata — entités et combat
+Comment j'ai fait :
+
+- Pour les collisions, je déplace le joueur d'abord en horizontal puis en vertical. Comme ça, s'il touche un bloc, je sais tout de suite si c'est un mur ou le sol / le plafond, et je le recolle contre le bloc.
+- Je découpe le déplacement de chaque image en pas de 16 pixels maximum (la moitié d'une case), sinon en tombant vite il pouvait traverser un bloc.
+- La carte est rangée dans un seul tableau : la case (colonne, rangée) est à l'indice `rangee × largeur + colonne`.
+- Je ne dessine que les cases que la caméra voit.
+- Pour le point de départ, le joueur cherche à partir de la colonne 3 un bloc avec assez de place au-dessus pour lui. Du coup les niveaux de l'éditeur n'ont pas besoin d'une case départ.
+- La caméra se centre sur le joueur, mais elle reste entre 0 et (taille du niveau − taille de l'écran).
+
+Ce projet m'a fait utiliser ce qu'on a vu en cours de C (structures, pointeurs, `malloc`, modules), le cours de Git pour les branches, les pull requests et les conflits, et le cours de gestion de projet pour la répartition et le planning.
+
+### Farmata : entités et combat
 
 **Réalisé (atteinte des objectifs de la roadmap) :**
 
@@ -217,11 +275,7 @@ Réalisé :
 - **IA et physique verticale des ennemis :** les ennemis patrouillent uniquement à l'horizontale sur leur plateforme de départ sans gravité ni poursuite active du joueur.
 - **Effets complémentaires :** absence d'effet de recul (*knockback*) lors des coups et d'effets sonores.
 
-### Calvin — outils et interface
-
-Réalisé :
-
-### Calvin — outils et interface
+### Calvin : outils et interface
 
 Réalisé :
 
