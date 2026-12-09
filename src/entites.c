@@ -17,6 +17,7 @@ static SDL_Surface *sprite_ennemi_droite = NULL;
 static SDL_Surface *sprite_ennemi_gauche = NULL;
 static SDL_Surface *sprite_attaque_droite = NULL;
 static SDL_Surface *sprite_attaque_gauche = NULL;
+static SDL_Surface *sprite_potion = NULL;
 
 static SDL_Surface *charger_sprite_bmp(const char *chemin)
 {
@@ -36,6 +37,7 @@ void entity_charger_sprites(void)
     sprite_ennemi_gauche = charger_sprite_bmp("assets/ennemi_gauche.bmp");
     sprite_attaque_droite = charger_sprite_bmp("assets/attaque_droite.bmp");
     sprite_attaque_gauche = charger_sprite_bmp("assets/attaque_gauche.bmp");
+    sprite_potion = charger_sprite_bmp("assets/potion.bmp");
 }
 
 void entity_liberer_sprites(void)
@@ -55,6 +57,10 @@ void entity_liberer_sprites(void)
     if (sprite_attaque_gauche != NULL) {
         SDL_FreeSurface(sprite_attaque_gauche);
         sprite_attaque_gauche = NULL;
+    }
+    if (sprite_potion != NULL) {
+        SDL_FreeSurface(sprite_potion);
+        sprite_potion = NULL;
     }
 }
 
@@ -241,6 +247,28 @@ void entity_dessiner_tout(const Entity *tete, SDL_Surface *ecran, const Camera *
                               ? SDL_MapRGB(ecran->format, 255, 255, 255)
                               : SDL_MapRGB(ecran->format, 230, 60, 60);
                     SDL_FillRect(ecran, &rect, couleur);
+                }
+            } else if (e->type == ENT_OBJET) {
+                if (sprite_potion != NULL) {
+                    SDL_BlitSurface(sprite_potion, NULL, ecran, &rect);
+                } else {
+                    couleur = SDL_MapRGB(ecran->format, 255, 220, 0);
+                    SDL_FillRect(ecran, &rect, couleur);
+                }
+            } else if (e->type == ENT_OBJECTIF) {
+                SDL_Rect mat = {rect.x, rect.y, 4, rect.h};
+                Uint32 vert_drapeau = SDL_MapRGB(ecran->format, 40, 210, 80);
+                SDL_FillRect(ecran, &mat, SDL_MapRGB(ecran->format, 230, 230, 230));
+
+                for (int i = 0; i < 24; i++) {
+                    int largeur_ligne = (i < 12) ? (i + 1) * 2 : (24 - i) * 2;
+                    SDL_Rect ligne = {
+                        (Sint16)(rect.x + 4),
+                        (Sint16)(rect.y + 2 + i),
+                        (Uint16)largeur_ligne,
+                        1
+                    };
+                    SDL_FillRect(ecran, &ligne, vert_drapeau);
                 }
             }
         }
