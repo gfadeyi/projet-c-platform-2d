@@ -185,15 +185,36 @@ Réalisé :
 
 ### Farmata — entités et combat
 
-Réalisé :
+**Réalisé (atteinte des objectifs de la roadmap) :**
 
-- Liste chaînée d'entités : gestion dynamique des ennemis, des objets et de l'objectif alloués avec `malloc` et libérés en fin de partie.
-- Ennemis : déplacement en patrouille avec détection du vide et des murs sur la carte pour faire demi-tour sans tomber des plateformes.
-- Système de combat (touche `J`) : zone d'attaque directionnelle avec durée active, délai de recharge, points de vie des ennemis et invincibilité temporaire après un coup (joueur et ennemis).
-- Objets et fin de partie : ramassage de potions de soin pour récupérer des points de vie, validation du niveau au contact du drapeau et affichage des écrans de victoire et de défaite.
-- Sprites et rendu : création des visuels pixel art (BMP 24 bits avec transparence) pour les 3 personnages jouables, les ennemis, le croissant tranchant et la potion, ainsi que le tracé du drapeau triangulaire.
-- Sélection du personnage : ajout d'un écran dans le menu permettant de prévisualiser et choisir l'apparence du héros avant de lancer la partie (conservée lors des redémarrages).
-- Intégration : chargement et libération des surfaces SDL, raccordement des entités et du combat dans la boucle principale, et fusion des branches dans `main`.
+- **Liste chaînée d'entités (`entites.h` / `entites.c`) :** gestion dynamique des ennemis, objets et objectifs via une structure générique `Entity` typée par une énumération (`TypeEntite` : `ENT_ENNEMI`, `ENT_OBJET`, `ENT_OBJECTIF`), allouée avec `malloc` et libérée proprement en fin de partie (`entity_liberer_tout`).
+- **IA et déplacement des ennemis :** patrouille horizontale avec détection anticipée du vide (absence de bloc solide sous les pieds) et des murs sur la grille de la carte (`carte_case_solide`) pour faire demi-tour sans tomber des plateformes.
+- **Système de combat (`AttaqueJoueur`, touche `J`) :** déclenchement d'une zone de coup directionnelle (`SDL_Rect`) avec durée active, délai de recharge, gestion des points de vie des ennemis et invincibilité temporaire après impact (joueur et ennemis) avec clignotement visuel.
+- **Objets et conditions de fin de partie (`EtatPartie`) :** ramassage de potions de soin pour restaurer les PV, validation du niveau au contact du drapeau (`PARTIE_VICTOIRE`), défaite à 0 PV (`PARTIE_DEFAITE`) et affichage des écrans de fin.
+- **Sprites pixel art et rendu SDL 1.2 :** création des visuels au format BMP 24 bits (`assets/`) avec gestion de la transparence par couleur clé magenta (`SDL_SetColorKey`) pour les 3 personnages jouables, les ennemis, le croissant d'attaque et la potion, ainsi que le dessin du drapeau triangulaire.
+- **Sélection du personnage (`menu.c` / `joueur.c`) :** ajout d'un écran dans le menu permettant de prévisualiser les 3 sprites et de choisir l'apparence du héros avant de lancer une partie (choix conservé lors des redémarrages avec `R` ou depuis la pause).
+
+**Organisation du code, concepts C et optimisations :**
+
+- **Architecture modulaire :** séparation stricte entre les données et la logique des entités (`entites.c`), l'état et l'affichage du joueur (`joueur.c`), l'interface (`menu.c`) et la boucle principale (`main.c`), ce qui a permis de développer en parallèle sans bloquer l'équipe.
+- **Optimisation mémoire et robustesse :** les surfaces `SDL_Surface` des sprites sont chargées une seule fois au démarrage du programme (`entity_charger_sprites`, `joueur_charger_sprites`) et libérées à la fermeture, plutôt qu'à chaque image ou relance de niveau. Chaque allocation (`malloc`) et chargement d'image (`SDL_LoadBMP`) est contrôlé (`!= NULL`) avec un affichage géométrique de secours (`SDL_FillRect`) pour éviter tout crash si un fichier est absent.
+- **Algorithmique :** utilisation de collisions entre boîtes englobantes (AABB) pour les dégâts, les attaques et le ramassage d'objets, et conversion des coordonnées pixels en indices de grille (`x / TAILLE_TUILE`) pour anticiper les rebords de plateformes en temps constant $O(1)$.
+
+**Difficultés rencontrées et solutions :**
+
+- **Gestion des collisions de patrouille :** les ennemis sortaient initialement des plateformes et flottaient dans le vide ; le passage de la `Carte` à `entity_mettre_a_jour` a permis de tester la case située devant leurs pieds avant chaque déplacement.
+- **Intégration Git en équipe :** résolution des conflits de fusion dans `main.c` lors du raccordement entre le menu, l'éditeur de cartes et le système d'entités, et harmonisation du format des fichiers `.bmp` (export en 24 bits sans couche alpha pour la compatibilité SDL 1.2).
+
+**Lien avec la formation ESGI et bilan personnel :**
+
+- Ce projet a permis d'appliquer concrètement les notions étudiées en cours de Langage C : pointeurs, allocation dynamique (`malloc`/`free`), structures, énumérations, compilation séparée (`Makefile`) et utilisation d'une bibliothèque externe (SDL 1.2), ainsi que le travail collaboratif sous Git (branches `feature/*` et Pull Requests).
+- La gestion du temps sur la fin du projet a demandé de prioriser les fonctionnalités essentielles, mais voir les mécaniques de jeu, les collisions et nos propres visuels fonctionner ensemble a rendu ce projet très concret et formateur.
+
+**Note (éléments non implémentés par manque de temps) :**
+
+- **Animations multi-images :** les personnages, ennemis et attaques utilisent des sprites directionnels fixes (gauche/droite) plutôt que des cycles d'animation complets selon l'état (`course`, `saut`, `chute`, `attaque`).
+- **IA et physique verticale des ennemis :** les ennemis patrouillent uniquement à l'horizontale sur leur plateforme de départ sans gravité ni poursuite active du joueur.
+- **Effets complémentaires :** absence d'effet de recul (*knockback*) lors des coups et d'effets sonores.
 
 ### Calvin — outils et interface
 
