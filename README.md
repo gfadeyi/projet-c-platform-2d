@@ -185,6 +185,8 @@ Réalisé :
 
 ### Farmata — entités et combat
 
+Réalisé :
+
 - Liste chaînée d'entités : gestion dynamique des ennemis, des objets et de l'objectif alloués avec `malloc` et libérés en fin de partie.
 - Ennemis : déplacement en patrouille avec détection du vide et des murs sur la carte pour faire demi-tour sans tomber des plateformes.
 - Système de combat (touche `J`) : zone d'attaque directionnelle avec durée active, délai de recharge, points de vie des ennemis et invincibilité temporaire après un coup (joueur et ennemis).
@@ -194,5 +196,7 @@ Réalisé :
 - Intégration : chargement et libération des surfaces SDL, raccordement des entités et du combat dans la boucle principale, et fusion des branches dans `main`.
 
 ### Calvin — outils et interface
+
+Réalisé :
 
 _À compléter par Calvin._
